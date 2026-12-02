@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LEXNOTE. 我的法律書房</title>
+<meta name="description" content="LEXNOTE. 免費的法律筆記工具：章節、條文、體系圖、歷屆考題、判決資料庫。筆記只存在你自己的裝置，不會上傳。">
+<link rel="canonical" href="https://margin-protocol.github.io/lexnote/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LEXNOTE. 我的法律書房">
+<meta property="og:description" content="免費的法律筆記工具：章節、條文、體系圖、歷屆考題、判決資料庫。筆記只存在你自己的裝置，不會上傳。">
+<meta property="og:url" content="https://margin-protocol.github.io/lexnote/">
+<meta property="og:locale" content="zh_TW">
+<meta name="theme-color" content="#F5F0E6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F5F0E6'/%3E%3Ctext x='14' y='48' font-family='Georgia,serif' font-weight='700' font-size='44' fill='%232A2520'%3EL%3C/text%3E%3Ccircle cx='48' cy='44' r='5' fill='%238A3A2C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -244,7 +253,7 @@ const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-const stripHtml = h => { const d=document.createElement('div'); d.innerHTML=h||''; d.querySelectorAll('img').forEach(i=>i.remove()); d.querySelectorAll('p,div,h2,h3,h4,li,br,td,th,tr').forEach(e=>e.after(' ')); return (d.textContent||'').replace(/\s+/g,' ').trim(); };
+const stripHtml = h => { const d=inertDoc().createElement('div'); d.innerHTML=h||''; d.querySelectorAll('img').forEach(i=>i.remove()); d.querySelectorAll('p,div,h2,h3,h4,li,br,td,th,tr').forEach(e=>e.after(' ')); return (d.textContent||'').replace(/\s+/g,' ').trim(); };
 const ls = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} } };
 const fmtDate = t => { if(!t) return ''; const d=new Date(t); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`; };
 function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
@@ -339,6 +348,59 @@ function seed(){
   return {v:1,subjects:xs,chapters:[ch],points:[p1,p2],judgments:[j1],questions:[q1]};
 }
 function normalize(d){ d=d||{}; for(const k of ['subjects','chapters','points','judgments','questions']) d[k]=d[k]||[]; return d; }
+/* ---- 備份檔檢查與清理 ---- */
+const COLS=['subjects','chapters','points','judgments','questions'];
+const isObj=x=>!!x && typeof x==='object' && !Array.isArray(x);
+/* 看起來像 LEXNOTE 的資料嗎？至少要有 subjects／chapters／points 三個陣列，每一筆都要是有 id 的物件 */
+function looksLikeDb(d){
+  if(!isObj(d)) return false;
+  if(!['subjects','chapters','points'].every(k=>Array.isArray(d[k]))) return false;
+  if(!COLS.every(k=>d[k]===undefined||Array.isArray(d[k]))) return false;
+  return COLS.every(k=>(d[k]||[]).every(x=>isObj(x) && (typeof x.id==='string'||typeof x.id==='number')));
+}
+/* 把每個欄位整理成程式預期的型別；筆記 HTML 走白名單淨化；不安全的 id 換成新的 */
+function cleanDb(d){
+  const str=v=>v==null?'':String(v);
+  const strArr=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'||typeof x==='number').map(String):[];
+  const idMap={};
+  const fixId=v=>{ v=str(v); if(SAFE_ID.test(v)) return v; return idMap[v]||(idMap[v]='x'+uid()); };
+  const out={...(isObj(d)?d:{})};
+  const SPEC={
+    subjects:{s:['name','sub']},
+    chapters:{s:['name','part','ref'],ref:['subjectId'],h:['supplement']},
+    points:{s:['title','ref'],ref:['chapterId'],h:['html','note']},
+    judgments:{s:['court','no','date','url','issue','summary'],links:1},
+    questions:{s:['exam','year','num','type','content','answer'],links:1},
+  };
+  for(const k of COLS){
+    const sp=SPEC[k];
+    out[k]=(Array.isArray(out[k])?out[k]:[]).filter(isObj).map(x0=>{
+      const x={}, prim=v=>v==null||['string','number','boolean'].includes(typeof v);
+      const fix=(f,v)=>{   // 依欄位整理型別；回傳 undefined 代表丟掉（保留原本欄位順序，匯出再匯入才會一模一樣）
+        if(f==='id') return fixId(v);
+        if(sp.s.includes(f)) return str(v);
+        if((sp.ref||[]).includes(f)) return fixId(v);
+        if((sp.h||[]).includes(f)) return sanitize(str(v));
+        if(f==='tags') return strArr(v);
+        if(f==='links' && sp.links) return strArr(v).map(fixId);
+        if(f==='diagrams' && k==='chapters') return (Array.isArray(v)?v:[]).filter(g=>isObj(g)&&SAFE_ID.test(str(g.img))).map(g=>({...g,img:str(g.img),cap:str(g.cap)}));
+        if(f==='status' && k==='questions'){ const st=+v; return [0,1,2].includes(st)?st:0; }
+        if(f==='updated') return Number(v)||0;
+        return prim(v)?v:undefined;   // 其他欄位只留基本型別
+      };
+      for(const [f,v] of Object.entries(x0)){ const nv=fix(f,v); if(nv!==undefined) x[f]=nv; }
+      if(!('id' in x)) x.id=fixId(x0.id);
+      if(sp.links && !x.links) x.links=[];
+      if(k==='chapters' && !x.diagrams) x.diagrams=[];
+      return x;
+    });
+  }
+  return out;
+}
+/* 匯入的圖片只接受 data:image/(png|jpeg|webp|gif) */
+function cleanImgs(imgs){ const o={}; if(!isObj(imgs)) return o;
+  for(const [k,v] of Object.entries(imgs)) if(SAFE_ID.test(k) && typeof v==='string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]*$/.test(v)) o[k]=v;
+  return o; }
 const byId = id => db.subjects.find(x=>x.id===id)||db.chapters.find(x=>x.id===id)||db.points.find(x=>x.id===id)||db.judgments.find(x=>x.id===id)||db.questions.find(x=>x.id===id);
 const chOfPoint = p => db.chapters.find(c=>c.id===p.chapterId);
 const linkedTo = (arr,ids) => arr.filter(x=>(x.links||[]).some(l=>ids.includes(l)));
@@ -346,11 +408,37 @@ const linkedTo = (arr,ids) => arr.filter(x=>(x.links||[]).some(l=>ids.includes(l
 /* saving */
 let saveT=null, saveState='', conflict=false;
 function setSave(s){ saveState=s; const el=$('#saveState'); if(el) el.textContent=s; }
-function persist(){ setSave('儲存中…'); clearTimeout(saveT); saveT=setTimeout(async()=>{
-  try{ await Store.save(db); setSave('已儲存'); }
+async function doSave(){
+  saveT=null;
+  try{ await Store.save(db); if(!saveT) setSave('已儲存'); tabMsg({type:'saved'}); }
   catch(e){ if(e.message==='conflict'){ conflict=true; setSave('未儲存'); render(); } else if(e.message==='full'){ setSave('儲存失敗'); toast('裝置空間不足，請先匯出備份'); } else if(e.message==='auth'){ location.reload(); } else { setSave('儲存失敗'); toast('儲存失敗，請檢查網路'); } }
-},700); }
-window.addEventListener('beforeunload',e=>{ if(saveState==='儲存中…'){ e.preventDefault(); e.returnValue=''; } });
+}
+function persist(){ setSave('儲存中…'); clearTimeout(saveT); saveT=setTimeout(doSave,700); }
+/* 編輯器還在等 400ms、或存檔還在等 700ms 時，都算「有還沒存的修改」 */
+const hasUnsaved=()=>!!saveT || saveState==='編輯中…' || saveState==='儲存中…';
+/* 立刻把還沒存的修改寫進去（切到別的 App、關分頁、手機鎖屏時） */
+function flushSave(){ if(flushEditor) flushEditor(); if(saveT){ clearTimeout(saveT); doSave(); } }
+window.addEventListener('beforeunload',e=>{ if(hasUnsaved()){ flushSave(); e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('pagehide',()=>{ flushSave(); tabMsg({type:'bye'}); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushSave(); });
+
+/* 多分頁保護：整份資料是一次寫入，兩個分頁同時編輯會互相覆蓋。
+   開啟時互相打招呼；別的分頁存檔後，這裡沒在編輯就自動載入最新版，正在編輯就跳出提醒。 */
+const TAB_ID=uid(); let tabChan=null, otherTab=false, staleTab=false;
+function tabMsg(m){ try{ tabChan&&tabChan.postMessage({...m,from:TAB_ID}); }catch(e){} }
+function initTabs(){
+  try{ tabChan=new BroadcastChannel('lexnote'); }catch(e){ return; }
+  tabChan.onmessage=async ev=>{ const m=ev.data||{}; if(m.from===TAB_ID) return;
+    if(m.type==='hello'){ tabMsg({type:'here'}); }
+    if(m.type==='hello'||m.type==='here'){ if(!otherTab){ otherTab=true; render(); } }
+    if(m.type==='bye'){ otherTab=false; render(); tabMsg({type:'hello'}); }
+    if(m.type==='saved'){ otherTab=true;
+      if(editing || hasUnsaved()){ staleTab=true; render(); return; }
+      const r=await Store.init(); if(r.db && !editing && !hasUnsaved()){ db=normalize(cleanDb(r.db)); staleTab=false; render(); toast('已載入另一個分頁的最新修改'); }
+    }
+  };
+  tabMsg({type:'hello'});
+}
 
 /* recent (per device) */
 function pushRecent(id){ let r=ls.get('lexnote-recent',[]); r=[id,...r.filter(x=>x!==id)].slice(0,8); ls.set('lexnote-recent',r); }
@@ -380,9 +468,14 @@ function shell(inner){
     <button class="icon-btn" data-act="theme" title="日間／夜間">${dark?IC.sun:IC.moon}</button>
     <button class="icon-btn" data-act="settings" title="設定">${IC.gear}</button>
   </div></header>
-  <main class="wrap">${conflict?`<div class="banner">另一台裝置剛剛更新過筆記，這台的修改還沒存進去。<button class="btn sm" data-act="reload">重新整理載入最新版</button></div>`:''}${backupBanner()}${inner}</main>
+  <main class="wrap">${conflict?`<div class="banner">另一台裝置剛剛更新過筆記，這台的修改還沒存進去。<button class="btn sm" data-act="reload">重新整理載入最新版</button></div>`:''}${tabBanner()}${backupBanner()}${inner}</main>
   <footer style="text-align:center;color:var(--ink3);font-size:12.5px;padding:0 20px 90px">LEXNOTE. 免費的法律筆記工具・筆記只存在你自己的裝置，不會上傳</footer>
   <nav class="mnav"><a href="#" class="${on('home')}">${IC.book}書房</a><a href="#judgments" class="${on('judgments')}">${IC.gavel}判決庫</a><a href="#questions" class="${on('questions')}">${IC.pen}考題庫</a><a href="#search" class="${on('search')}">${IC.search}搜尋</a></nav>`;
+}
+function tabBanner(){
+  if(staleTab) return `<div class="banner">另一個分頁剛剛儲存了筆記。這個分頁接下來的修改可能會蓋掉那邊的內容。<button class="btn sm" data-act="reload">重新整理載入最新版</button></div>`;
+  if(otherTab) return `<div class="banner">LEXNOTE 同時開在另一個分頁。請只在一個分頁編輯，避免互相覆蓋。</div>`;
+  return '';
 }
 function backupBanner(){
   const last=ls.get('lexnote-lastbackup',0), days=last?Math.floor((Date.now()-last)/864e5):null;
@@ -402,7 +495,7 @@ function viewHome(){
     <div class="eyebrow">Legal Knowledge Base</div>
     <h1 class="h1">我的法律書房</h1>
     <div class="sub">今天想從哪個主題開始？</div>
-    <form class="searchbox" data-form="search">${IC.search}<input name="q" placeholder="搜尋條文、罪名、判決、考題…" autocomplete="off"></form>
+    <form class="searchbox" data-form="search">${IC.search}<input name="q" aria-label="搜尋" placeholder="搜尋條文、罪名、判決、考題…" autocomplete="off"></form>
     <div class="stat"><div><b>${db.points.length}</b>條文</div><div><b>${db.questions.length}</b>考題</div><div><b>${db.judgments.length}</b>判決</div><div><b>${review}</b>待複習題</div></div>
   </section>
   <div class="section"><div class="sec-head"><h2>科目</h2><span class="sp"></span></div>
@@ -480,7 +573,7 @@ function linkChips(links=[]){ const xs=links.map(byId).filter(Boolean); if(!xs.l
   return `<div class="linkchips">${xs.map(x=>x.chapterId!==undefined?`<a class="linkchip" href="#p-${x.id}">${esc(pName(x))}</a>`:`<a class="linkchip" href="#c-${x.id}">${esc(x.name)}</a>`).join('')}</div>`; }
 function judgmentCard(j){
   return `<div class="jcard"><div class="row"><div style="flex:1;min-width:200px"><div class="jt">${esc(j.court||'')}${j.court&&j.no?'｜':''}${esc(j.no||'')}</div><div class="jm">${j.date?'裁判日期：'+esc(j.date):''}</div></div>
-    ${j.url?`<a class="btn sm" href="${esc(j.url)}" target="_blank" rel="noopener">開啟判決 ↗</a>`:''}<button class="btn ghost sm" data-act="editJudgment" data-id="${j.id}">編輯</button></div>
+    ${j.url&&safeUrl(j.url)?`<a class="btn sm" href="${esc(j.url)}" target="_blank" rel="noopener">開啟判決 ↗</a>`:''}<button class="btn ghost sm" data-act="editJudgment" data-id="${j.id}">編輯</button></div>
     ${j.issue?`<div class="ji"><b>核心爭點</b>　${esc(j.issue)}</div>`:''}${j.summary?`<div class="js">${esc(j.summary)}</div>`:''}${tagsHtml(j.tags)}${linkChips(j.links)}</div>`;
 }
 function questionCard(q){
@@ -500,7 +593,7 @@ function viewJudgments(){
   if(jf.q){ const k=jf.q.toLowerCase(); xs=xs.filter(j=>[j.court,j.no,j.issue,j.summary,j.date].join(' ').toLowerCase().includes(k)); }
   if(jf.tag) xs=xs.filter(j=>(j.tags||[]).includes(jf.tag));
   return `<div class="row"><div><div class="eyebrow">Judgments</div><h1 class="h1">判決資料庫</h1><div class="sub">一份判決建立一次，就能連到好幾個條文。</div></div><span class="sp"></span><button class="btn pri" data-act="addJudgment">＋ 新增判決</button></div>
-  <div class="filters"><input data-filter="jq" placeholder="搜尋字號、爭點…" value="${esc(jf.q)}"><select data-filter="jtag"><option value="">全部標籤</option>${tags.map(t=>`<option ${jf.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  <div class="filters"><input data-filter="jq" aria-label="搜尋判決" placeholder="搜尋字號、爭點…" value="${esc(jf.q)}"><select data-filter="jtag" aria-label="標籤篩選"><option value="">全部標籤</option>${tags.map(t=>`<option ${jf.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
   <div class="list">${xs.map(judgmentCard).join('')||'<div class="empty">還沒有判決。</div>'}</div>`;
 }
 function viewQuestions(){
@@ -510,9 +603,9 @@ function viewQuestions(){
   if(qf.status!=='') xs=xs.filter(q=>(q.status||0)===+qf.status);
   if(qf.exam) xs=xs.filter(q=>q.exam===qf.exam);
   return `<div class="row"><div><div class="eyebrow">Exam Questions</div><h1 class="h1">考題資料庫</h1><div class="sub">每題可以連到條文，從條文也能反查考題。</div></div><span class="sp"></span><button class="btn pri" data-act="addQuestion">＋ 新增考題</button></div>
-  <div class="filters"><input data-filter="qq" placeholder="搜尋題目、擬答…" value="${esc(qf.q)}">
-  <select data-filter="qstatus"><option value="">全部狀態</option>${STATUS.map((s,i)=>`<option value="${i}" ${qf.status===String(i)?'selected':''}>${s}</option>`).join('')}</select>
-  <select data-filter="qexam"><option value="">全部考試</option>${exams.map(t=>`<option ${qf.exam===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  <div class="filters"><input data-filter="qq" aria-label="搜尋考題" placeholder="搜尋題目、擬答…" value="${esc(qf.q)}">
+  <select data-filter="qstatus" aria-label="狀態篩選"><option value="">全部狀態</option>${STATUS.map((s,i)=>`<option value="${i}" ${qf.status===String(i)?'selected':''}>${s}</option>`).join('')}</select>
+  <select data-filter="qexam" aria-label="考試篩選"><option value="">全部考試</option>${exams.map(t=>`<option ${qf.exam===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
   <div class="list">${xs.map(questionCard).join('')||'<div class="empty">還沒有考題。</div>'}</div>`;
 }
 
@@ -535,7 +628,7 @@ function viewSearch(){
   }
   const alltags=[...new Set([...db.points,...db.chapters,...db.judgments,...db.questions].flatMap(x=>x.tags||[]))];
   return `<div class="eyebrow">Search</div><h1 class="h1">搜尋</h1>
-  <form class="searchbox" data-form="search" style="margin:18px 0 0;max-width:none">${IC.search}<input name="q" value="${esc(searchQ)}" placeholder="搜尋條文、罪名、判決、考題…" autocomplete="off"></form>
+  <form class="searchbox" data-form="search" style="margin:18px 0 0;max-width:none">${IC.search}<input name="q" aria-label="搜尋" value="${esc(searchQ)}" placeholder="搜尋條文、罪名、判決、考題…" autocomplete="off"></form>
   ${alltags.length?`<div class="tags" style="margin-top:14px">${alltags.map(t=>`<span class="tag t-${esc(t)}" data-act="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}</div>`:''}${body}`;
 }
 
@@ -565,29 +658,44 @@ function mountDoc(slot){
     slot.appendChild(ed); setTimeout(()=>$('.ed-area',ed).focus(),30);
   } else {
     const html=obj[field]||'';
-    slot.innerHTML = html? `<div class="paper doc">${html}</div>` : `<div class="empty">${field==='note'?'還沒有補充筆記，按右邊「編輯」開始寫。':'還沒有內容，按右邊「編輯」貼上條文、寫重點。'}</div>`;
+    slot.innerHTML = html? `<div class="paper doc">${sanitize(html)}</div>` : `<div class="empty">${field==='note'?'還沒有補充筆記，按右邊「編輯」開始寫。':'還沒有內容，按右邊「編輯」貼上條文、寫重點。'}</div>`;
   }
 }
 
 /* ============ editor ============ */
 const ALLOWED=new Set(['P','BR','B','STRONG','I','EM','U','UL','OL','LI','H2','H3','H4','TABLE','THEAD','TBODY','TR','TD','TH','A','MARK','BLOCKQUOTE','DIV','SPAN','HR','IMG','SUB','SUP']);
+/* 白名單淨化：在不會執行腳本、不會載入圖片的獨立文件裡解析，再「重建」一份只含允許標籤／屬性的新節點樹。
+   匯入、顯示、編輯、貼上都會經過這裡，所以就算備份檔被動過手腳也不會執行任何程式。 */
+const DROP=new Set(['SCRIPT','STYLE','META','LINK','TITLE','XML','O:P','IFRAME','FRAME','FRAMESET','OBJECT','EMBED','APPLET','NOSCRIPT','NOEMBED','NOFRAMES','TEMPLATE','BASE','INPUT','SELECT','svg','math']);
+const HTML_NS='http://www.w3.org/1999/xhtml';
+const SAFE_ID=/^[A-Za-z0-9_-]{1,80}$/;
+/* 網址只允許 http(s)、mailto，或沒有通訊協定的相對網址／#錨點。先去掉空白與控制字元再判斷，避免「 javascript:」這類繞過。 */
+function safeUrl(u){ const n=String(u??'').replace(/[\u0000- \u007F-\u009F]+/g,'').toLowerCase(); const m=n.match(/^([a-z][a-z0-9+.\-]*):/); return !m || ['http','https','mailto'].includes(m[1]); }
+let _inert=null;
+const inertDoc=()=>_inert||(_inert=new DOMParser().parseFromString('<!doctype html><title></title><body></body>','text/html'));
 function sanitize(html){
-  const d=document.createElement('div'); d.innerHTML=html;
-  (function walk(n){ for(const c of [...n.childNodes]){
-    if(c.nodeType===1){
-      if(['SCRIPT','STYLE','META','LINK','TITLE','XML','O:P'].includes(c.tagName)){ c.remove(); continue; }
-      walk(c);
-      if(!ALLOWED.has(c.tagName)){ c.replaceWith(...c.childNodes); continue; }
-      const keep={A:['href'],IMG:['data-img'],TD:['colspan','rowspan'],TH:['colspan','rowspan']}[c.tagName]||[];
-      const cls=c.getAttribute('class')||'';
-      for(const a of [...c.attributes]) if(!keep.includes(a.name)) c.removeAttribute(a.name);
-      if(/callout|c-red|plink|hl-pink|hl-blue|ul-red/.test(cls)) c.setAttribute('class',cls.split(/\s+/).filter(x=>/^(callout|amber|blue|red|green|brown|c-red|plink|hl-pink|hl-blue|ul-red)$/.test(x)).join(' '));
-      if(c.tagName==='A'){ const h=c.getAttribute('href')||''; if(/^javascript:/i.test(h)) c.removeAttribute('href'); else if(!h.startsWith('#')){ c.setAttribute('target','_blank'); c.setAttribute('rel','noopener'); } }
-      if(c.tagName==='IMG' && !c.getAttribute('data-img')) c.remove();
-      if(c.tagName==='SPAN' && !c.getAttribute('class')) c.replaceWith(...c.childNodes);
-    } else if(c.nodeType===8) c.remove();
-  }})(d);
-  return d.innerHTML;
+  const doc=inertDoc(), src=doc.createElement('div'), out=doc.createElement('div');
+  src.innerHTML=String(html??'');
+  (function walk(from,to){ for(const c of from.childNodes){
+    if(c.nodeType===3){ to.appendChild(doc.createTextNode(c.data)); continue; }
+    if(c.nodeType!==1) continue;                       // 註解、處理指令等一律丟掉
+    if(c.namespaceURI!==HTML_NS || DROP.has(c.tagName)) continue;  // SVG／MathML 與危險標籤整個丟掉（含內容）
+    if(!ALLOWED.has(c.tagName)){ walk(c,to); continue; }           // 不認得的標籤：保留文字，拿掉標籤
+    const tag=c.tagName;
+    if(tag==='IMG'){ const id=c.getAttribute('data-img'); if(!id||!SAFE_ID.test(id)) continue; }
+    if(tag==='SPAN'){ const cl=c.getAttribute('class')||''; if(!/callout|c-red|plink|hl-pink|hl-blue|ul-red/.test(cl)||!cl.split(/\s+/).some(x=>/^(callout|amber|blue|red|green|brown|c-red|plink|hl-pink|hl-blue|ul-red)$/.test(x))){ walk(c,to); continue; } }
+    const el=doc.createElement(tag.toLowerCase());
+    const keep={A:['href'],IMG:['data-img'],TD:['colspan','rowspan'],TH:['colspan','rowspan']}[tag]||[];
+    for(const a of c.attributes){ if(!keep.includes(a.name)) continue;
+      if(a.name==='href' && !safeUrl(a.value)) continue;
+      if((a.name==='colspan'||a.name==='rowspan') && !/^\d{1,3}$/.test(a.value.trim())) continue;
+      el.setAttribute(a.name,a.value); }
+    const cls=c.getAttribute('class')||'';
+    if(/callout|c-red|plink|hl-pink|hl-blue|ul-red/.test(cls)) el.setAttribute('class',cls.split(/\s+/).filter(x=>/^(callout|amber|blue|red|green|brown|c-red|plink|hl-pink|hl-blue|ul-red)$/.test(x)).join(' '));
+    if(tag==='A'){ const h=c.getAttribute('href')||''; if(el.hasAttribute('href')||!h){ if(!h.startsWith('#')){ el.setAttribute('target','_blank'); el.setAttribute('rel','noopener'); } } }
+    walk(c,el); to.appendChild(el);
+  }})(src,out);
+  return out.innerHTML;
 }
 function serialize(area){ const c=area.cloneNode(true); $$('img[data-img]',c).forEach(i=>i.removeAttribute('src')); return sanitize(c.innerHTML); }
 
@@ -596,7 +704,7 @@ function makeEditor(html,onChange,ph,onDone){
   const w=document.createElement('div'); w.className='ed';
   const B=(a,l,t)=>`<button type="button" data-ed="${a}" title="${t||''}">${l}</button>`;
   w.innerHTML=`<div class="ed-bar"><button type="button" data-ed="done" class="done">✓ 完成</button>${B('h2','<b>大標</b>')}${B('h3','<b>小標</b>')}${B('p','內文')}<span class="sep"></span>${B('bold','<b>B</b>','粗體')}${B('italic','<i>I</i>','斜體')}${B('underline','<u>U</u>','底線')}${B('hlmenu','<span style="background:linear-gradient(transparent 55%,var(--mk-a) 55%);padding:0 2px">畫重點</span> ▾','選一種畫重點的樣式')}${B('red','<span style="color:#B4483A">紅字</span>')}<span class="sep"></span>${B('ul','• 清單')}${B('ol','1. 編號')}<span class="sep"></span>${B('c-amber','🟨 重點')}${B('c-blue','🟦 提醒')}${B('c-red','🟥 易混淆')}${B('c-green','🟩 實務')}${B('c-brown','🟫 學說')}<span class="sep"></span>${B('table','表格')}${B('img','圖片')}${B('link','連結')}${B('plink','連條文')}${B('hr','分隔線')}${B('clear','清除格式')}${B('delblock','🗑 刪除方塊','刪除游標所在的提示框、表格或點選的圖片')}</div>
-  <div class="ed-area doc" contenteditable="true" data-ph="${esc(ph)}"></div><input type="file" accept="image/*" hidden>`;
+  <div class="ed-area doc" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(ph.split('…')[0]||'筆記內容')}" data-ph="${esc(ph)}"></div><input type="file" accept="image/*" hidden>`;
   const area=$('.ed-area',w), file=$('input[type=file]',w), bar=$('.ed-bar',w); const mainBar=bar.innerHTML;
   const hlBar=`<button type="button" data-ed="hl-back">‹ 返回</button>${B('mark','<span style="background:linear-gradient(transparent 55%,var(--mk-a) 55%);padding:0 2px">螢光</span>','半截螢光')}${B('hl-pink','<span style="background:var(--mk-pink);border-radius:3px;padding:0 4px">粉底</span>','粉色底')}${B('hl-blue','<span style="background:var(--mk-blue);border-radius:3px;padding:0 4px">藍底</span>','藍色底')}${B('ul-red','<span style="text-decoration:underline;text-decoration-color:var(--mk-ul);text-decoration-thickness:2px;text-underline-offset:4px">底線</span>','紅色底線')}${B('hl-none','取消標記','把選取文字的標記拿掉')}`;
   const wrapSel=(tag,cls)=>{ const s=getSelection(); if(!s.rangeCount||s.isCollapsed) return false; const r=s.getRangeAt(0); if(!area.contains(r.commonAncestorContainer)) return false;
@@ -608,7 +716,7 @@ function makeEditor(html,onChange,ph,onDone){
     const root=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentNode;
     root.querySelectorAll&&root.querySelectorAll('mark,span.hl-pink,span.hl-blue,span.ul-red').forEach(x=>{ if(r.intersectsNode(x)) hits.add(x); });
     hits.forEach(x=>x.replaceWith(...x.childNodes)); area.normalize(); };
-  area.innerHTML=html; resolveImgs(area);
+  area.innerHTML=sanitize(html); resolveImgs(area);
   let t=null; const changed=()=>{ clearTimeout(t); t=setTimeout(()=>{ t=null; onChange(serialize(area)); },400); setSave('編輯中…'); }; flushEditor=()=>{ if(t){ clearTimeout(t); t=null; onChange(serialize(area)); } };
   area.addEventListener('input',changed);
   area.addEventListener('paste',e=>{
@@ -667,7 +775,7 @@ function makeEditor(html,onChange,ph,onDone){
       const t=nc.lastChild; const r=document.createRange(); if(t&&t.nodeType===3&&!s){ r.selectNodeContents(t); } else { r.selectNodeContents(nc); r.collapse(false); } const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r); saved=r.cloneRange(); }
     else if(a==='table'){ const r=`<tr><td><br></td><td><br></td><td><br></td></tr>`; const tb=insertBlock(`<table><thead><tr><th>項目</th><th>A</th><th>B</th></tr></thead><tbody>${r}${r}</tbody></table><p><br></p>`); caretIn(tb.querySelector('th')); }
     else if(a==='img'){ file.click(); return; }
-    else if(a==='link'){ const sel=getSelection().toString(); openForm('插入判決或網址連結',[{k:'url',l:'網址',ph:'https://judgment.judicial.gov.tw/…'},{k:'text',l:'顯示文字',v:sel}],v=>{ restore(); if(v.url) ex('insertHTML',`<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.text||v.url)}</a>`); changed(); }); return; }
+    else if(a==='link'){ const sel=getSelection().toString(); openForm('插入判決或網址連結',[{k:'url',l:'網址',ph:'https://judgment.judicial.gov.tw/…'},{k:'text',l:'顯示文字',v:sel}],v=>{ restore(); if(v.url && !safeUrl(v.url)){ toast('連結只接受 http:// 或 https:// 開頭的網址'); return; } if(v.url) ex('insertHTML',`<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.text||v.url)}</a>`); changed(); }); return; }
     else if(a==='plink'){ pickOne('連到其他條文',p=>{ restore(); ex('insertHTML',`<a class="plink" href="#p-${p.id}">→ ${esc(pName(p))}</a>&nbsp;`); changed(); }); return; }
     else if(a==='hr') ex('insertHorizontalRule');
     else if(a==='clear'){ ex('removeFormat'); ex('formatBlock','P'); }
@@ -682,19 +790,21 @@ function modal(html,onMount){
   m.addEventListener('mousedown',e=>{ if(e.target===m) m.remove(); });
   document.body.appendChild(m); onMount&&onMount(m, ()=>m.remove()); const f=$('input,textarea',m); if(f) setTimeout(()=>f.focus(),30); return m;
 }
-function askConfirm(msg,cb,okText='刪除'){ modal(`<h3>確定嗎？</h3><div class="sub">${esc(msg)}</div><div class="acts"><button class="btn" data-x>取消</button><button class="btn pri" data-ok>${okText}</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; $('[data-ok]',m).onclick=()=>{close();cb();}; }); }
+function askConfirm(msg,cb,okText='刪除'){ modal(`<h3>確定嗎？</h3><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn" data-x>取消</button><button class="btn pri" data-ok>${okText}</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; $('[data-ok]',m).onclick=()=>{close();cb();}; }); }
 
+let formSeq=0;
 /* generic form. field: {k,l,v,ph,type:'text'|'textarea'|'select'|'tags'|'links', opts} */
 function openForm(title,fields,onSave,extra){
+  const fseq=++formSeq;
   const fh=f=>{
-    const v=f.v??'';
-    if(f.type==='textarea') return `<label>${f.l}</label><textarea name="${f.k}" placeholder="${esc(f.ph||'')}" rows="${f.rows||4}">${esc(v)}</textarea>`;
-    if(f.type==='select') return `<label>${f.l}</label><select name="${f.k}">${f.opts.map((o,i)=>`<option value="${i}" ${+v===i?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    const v=f.v??'', fid=`f${fseq}-${f.k}`, L=`<label for="${fid}">${f.l}</label>`;
+    if(f.type==='textarea') return `${L}<textarea id="${fid}" name="${f.k}" placeholder="${esc(f.ph||'')}" rows="${f.rows||4}">${esc(v)}</textarea>`;
+    if(f.type==='select') return `${L}<select id="${fid}" name="${f.k}">${f.opts.map((o,i)=>`<option value="${i}" ${+v===i?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     if(f.type==='tags'){ const all=[...new Set([...PRESET_TAGS,...allTags(),...(v||[])])];
-      return `<label>${f.l}</label><div class="chipsel" data-tags="${f.k}">${all.map(t=>`<span class="tag t-${esc(t)} ${(v||[]).includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</span>`).join('')}<input placeholder="＋自訂標籤，按 Enter" style="width:160px;padding:2px 10px;font-size:13px;border-radius:999px" data-newtag></div>`; }
-    if(f.type==='links') return `<label>${f.l}</label><input placeholder="篩選章節或條文…" data-pfilter><div class="picker" data-links="${f.k}">${pickerHtml(v||[])}</div>`;
-    if(f.prefix) return `<label>${f.l}</label><div style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--serif);font-size:18px;color:var(--accent)">${esc(f.prefix)}</span><input name="${f.k}" value="${esc(String(v).replace(/^\s*[§]\s*/,''))}" placeholder="${esc(f.ph||'')}" autocomplete="off"></div>`;
-    return `<label>${f.l}</label><input name="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.list?`list="dl-${f.k}"`:''}>${f.list?`<datalist id="dl-${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
+      return `${L}<div class="chipsel" data-tags="${f.k}">${all.map(t=>`<span class="tag t-${esc(t)} ${(v||[]).includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</span>`).join('')}<input id="${fid}" placeholder="＋自訂標籤，按 Enter" style="width:160px;padding:2px 10px;font-size:13px;border-radius:999px" data-newtag></div>`; }
+    if(f.type==='links') return `${L}<input id="${fid}" placeholder="篩選章節或條文…" data-pfilter><div class="picker" data-links="${f.k}">${pickerHtml(v||[])}</div>`;
+    if(f.prefix) return `${L}<div style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--serif);font-size:18px;color:var(--accent)">${esc(f.prefix)}</span><input id="${fid}" name="${f.k}" value="${esc(String(v).replace(/^\s*[§]\s*/,''))}" placeholder="${esc(f.ph||'')}" autocomplete="off"></div>`;
+    return `${L}<input id="${fid}" name="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.list?`list="dl-${f.k}"`:''}>${f.list?`<datalist id="dl-${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
   };
   modal(`<h3>${esc(title)}</h3><form>${fields.map(fh).join('')}<div class="acts">${extra?`<button type="button" class="btn ghost danger" data-del style="margin-right:auto">刪除</button>`:''}<button type="button" class="btn" data-x>取消</button><button class="btn pri">儲存</button></div></form>`,(m,close)=>{
     $('[data-x]',m).onclick=close;
@@ -738,7 +848,7 @@ function pickerFilter(pk,k){
     sn.style.display=(sm||any)?'':'none'; if(k&&any) sn.classList.add('fopen'); });
 }
 function pickOne(title,cb){
-  modal(`<h3>${esc(title)}</h3><input placeholder="篩選…" data-pfilter><div class="picker">${db.points.map(p=>`<label data-pid="${p.id}" style="cursor:pointer">${pHead(p)} <span style="color:var(--ink3);font-size:12.5px">${esc(chOfPoint(p)?.name||'')}</span></label>`).join('')||'<div class="empty">還沒有條文。</div>'}</div><div class="acts"><button class="btn" data-x>取消</button></div>`,(m,close)=>{
+  modal(`<h3>${esc(title)}</h3><input placeholder="篩選…" aria-label="篩選條文" data-pfilter><div class="picker">${db.points.map(p=>`<label data-pid="${p.id}" style="cursor:pointer">${pHead(p)} <span style="color:var(--ink3);font-size:12.5px">${esc(chOfPoint(p)?.name||'')}</span></label>`).join('')||'<div class="empty">還沒有條文。</div>'}</div><div class="acts"><button class="btn" data-x>取消</button></div>`,(m,close)=>{
     $('[data-x]',m).onclick=close;
     $('[data-pfilter]',m).addEventListener('input',e=>{ const k=e.target.value.toLowerCase(); $$('[data-pid]',m).forEach(l=>l.style.display=l.textContent.toLowerCase().includes(k)?'':'none'); });
     $$('[data-pid]',m).forEach(l=>l.onclick=()=>{ close(); cb(db.points.find(p=>p.id===l.dataset.pid)); });
@@ -780,6 +890,7 @@ const A={
 function judgmentForm(j){
   const isNew=!j.id;
   openForm(isNew?'新增判決':'編輯判決',[{k:'court',l:'法院',v:j.court,ph:'',list:['最高法院','憲法法庭','臺灣高等法院','最高行政法院']},{k:'no',l:'裁判字號',v:j.no,ph:'○○年度台上字第○○號'},{k:'date',l:'裁判日期',v:j.date,ph:''},{k:'url',l:'判決連結',v:j.url,ph:'貼上司法院裁判書查詢的網址'},{k:'issue',l:'核心爭點',v:j.issue},{k:'summary',l:'判決摘要與個人評註',type:'textarea',v:j.summary,rows:5},{k:'tags',l:'標籤',type:'tags',v:j.tags||[]},{k:'links',l:'關聯章節／條文（可複選）',type:'links',v:j.links||[]}],v=>{
+    if(v.url && !safeUrl(v.url)){ v.url=''; toast('判決連結只接受 http:// 或 https:// 開頭的網址，已略過'); }
     if(isNew){ const n={id:'j'+uid(),...v,updated:Date.now()}; db.judgments.push(n); } else Object.assign(j,v,{updated:Date.now()}); persist(); render(); },
     isNew?null:()=>askConfirm('刪除這筆判決？',()=>{ db.judgments=db.judgments.filter(x=>x!==j); persist(); render(); }));
 }
@@ -789,22 +900,41 @@ function questionForm(q){
     if(isNew){ db.questions.push({id:'q'+uid(),...v,updated:Date.now()}); } else Object.assign(q,v,{updated:Date.now()}); persist(); render(); },
     isNew?null:()=>askConfirm('刪除這題？',()=>{ db.questions=db.questions.filter(x=>x!==q); persist(); render(); }));
 }
-function lightbox(src){ const l=document.createElement('div'); l.className='lightbox'; l.innerHTML=`<img src="${src}">`; l.onclick=()=>l.remove(); document.body.appendChild(l); }
+function lightbox(src){ const l=document.createElement('div'); l.className='lightbox'; const im=document.createElement('img'); im.src=src; l.appendChild(im); l.onclick=()=>l.remove(); document.body.appendChild(l); }
+/* ---- 備份／匯入 ---- */
+async function backupJson(){ const ids=new Set(); const scan=h=>{ (h||'').replace(/data-img="([^"]+)"/g,(_,i)=>ids.add(i)); };
+  db.points.forEach(p=>{ scan(p.html); scan(p.note); }); db.chapters.forEach(c=>{ scan(c.supplement); (c.diagrams||[]).forEach(d=>ids.add(d.img)); });
+  const imgs={}; for(const i of ids){ const v=await Store.imgSrc(i); if(v) imgs[i]=v; }
+  return JSON.stringify({lexnote:1,exported:Date.now(),db,imgs}); }
+function downloadJson(json,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([json],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+function alertBox(title,msg){ modal(`<h3>${esc(title)}</h3><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn pri" data-x>知道了</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; }); }
+const countLine=d=>`${d.subjects.length} 個科目、${d.chapters.length} 個章節、${d.points.length} 個條文、${d.judgments.length} 筆判決、${d.questions.length} 道考題`;
+async function importFile(file){
+  let raw;
+  try{ raw=JSON.parse(await file.text()); }catch(e){ alertBox('無法匯入','這個檔案不是 LEXNOTE 的備份檔（無法讀取內容）。\n目前的筆記沒有任何變動。'); return; }
+  const d0=isObj(raw)&&raw.lexnote?raw.db:raw;
+  if(!looksLikeDb(d0)){ alertBox('無法匯入','這個檔案不是 LEXNOTE 的備份檔（缺少科目、章節、條文等資料）。\n目前的筆記沒有任何變動。'); return; }
+  const d=normalize(cleanDb(d0)), imgs=cleanImgs(raw.imgs);
+  const when=isObj(raw)&&raw.exported?`（備份時間：${fmtDate(raw.exported)}）`:'';
+  askConfirm(`匯入會用備份檔取代這台裝置上目前全部的筆記。\n\n目前這台裝置：${countLine(db)}\n備份檔${when}：${countLine(d)}\n\n按「取代」之前，會先自動下載一份目前筆記的備份，萬一選錯檔案還能還原。`,async()=>{
+    flushSave(); editing=null;
+    try{ const cur=await backupJson(); await idbPutWait('__db_before_import__',cur); downloadJson(cur,`lexnote-匯入前自動備份-${fmtDate(Date.now()).replace(/\//g,'')}.json`); }
+    catch(e){ toast('自動備份失敗，已取消匯入'); return; }
+    for(const [k,v] of Object.entries(imgs)){ Store.imgCache[k]=v; await idbPutWait(k,v); }
+    db=d; persist(); go(''); render(); toast('匯入完成');
+  },'取代');
+}
 function settings(){
   modal(`<h3>設定</h3>
-    <label>備份</label><div class="sub" style="font-size:14px">筆記只存在這台裝置的瀏覽器裡。<b>下載備份檔</b>會把全部筆記和圖片存成一個檔案；到另一台裝置打開這個網站，按<b>匯入備份檔</b>選這個檔案，就能把筆記搬過去。</div>
+    <div class="lbl" style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">備份</div><div class="sub" style="font-size:14px">筆記只存在這台裝置的瀏覽器裡。<b>下載備份檔</b>會把全部筆記和圖片存成一個檔案；到另一台裝置打開這個網站，按<b>匯入備份檔</b>選這個檔案，就能把筆記搬過去。</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-exp>下載備份檔</button><button class="btn" data-imp>匯入備份檔</button><input type="file" accept=".json,application/json" hidden></div>
-    ${Store.mode==='api'?`<label>帳號</label><button class="btn" data-logout>登出這台裝置</button>`:''}
+    ${Store.mode==='api'?`<div style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">帳號</div><button class="btn" data-logout>登出這台裝置</button>`:''}
     <div class="acts"><button class="btn" data-x>關閉</button></div>`,(m,close)=>{
     $('[data-x]',m).onclick=close;
-    const data=async()=>{ const ids=new Set(); const scan=h=>{ (h||'').replace(/data-img="([^"]+)"/g,(_,i)=>ids.add(i)); };
-      db.points.forEach(p=>scan(p.html)); db.chapters.forEach(c=>{ scan(c.supplement); (c.diagrams||[]).forEach(d=>ids.add(d.img)); });
-      const imgs={}; for(const i of ids){ const v=await Store.imgSrc(i); if(v) imgs[i]=v; }
-      return JSON.stringify({lexnote:1,exported:Date.now(),db,imgs}); };
-    $('[data-exp]',m).onclick=async()=>{ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([await data()],{type:'application/json'})); a.download=`lexnote-備份-${fmtDate(Date.now()).replace(/\//g,'')}.json`; document.body.appendChild(a); a.click(); a.remove(); ls.set('lexnote-lastbackup',Date.now()); toast('已下載備份檔'); close(); render(); }catch(e){ toast('下載失敗'); } };
+    $('[data-exp]',m).onclick=async()=>{ try{ downloadJson(await backupJson(),`lexnote-備份-${fmtDate(Date.now()).replace(/\//g,'')}.json`); ls.set('lexnote-lastbackup',Date.now()); toast('已下載備份檔'); close(); render(); }catch(e){ toast('下載失敗'); } };
     const fi=$('input[type=file]',m);
     $('[data-imp]',m).onclick=()=>fi.click();
-    fi.onchange=async()=>{ try{ const raw=JSON.parse(await fi.files[0].text()); const d=normalize(raw.lexnote?raw.db:raw); const imgs=raw.imgs||{}; close(); askConfirm('匯入會用備份檔取代這台裝置上目前全部的筆記。',async()=>{ for(const [k,v] of Object.entries(imgs)){ Store.imgCache[k]=v; await idbPutWait(k,v); } db=d; persist(); go(''); render(); toast('匯入完成'); },'取代'); }catch(e){ toast('這個檔案不是正確的備份檔'); } };
+    fi.onchange=async()=>{ const f=fi.files[0]; fi.value=''; if(!f) return; close(); importFile(f); };
     const lo=$('[data-logout]',m); if(lo) lo.onclick=async()=>{ await fetch('/api/logout',{method:'POST',credentials:'same-origin'}); location.reload(); };
   });
 }
@@ -828,7 +958,7 @@ document.addEventListener('change',e=>{ const f=e.target.dataset.filter; if(!f) 
 /* ============ login ============ */
 function viewLogin(){
   $('#app').innerHTML=`<div class="login"><form class="box" id="loginForm"><div class="logo">LEXNOTE<span>.</span></div><div class="sub" style="margin:4px 0 26px">我的法律書房</div>
-  <input type="password" name="pw" placeholder="輸入密碼" autocomplete="current-password" style="text-align:center;border-radius:999px;padding:12px 18px">
+  <input type="password" name="pw" aria-label="密碼" placeholder="輸入密碼" autocomplete="current-password" style="text-align:center;border-radius:999px;padding:12px 18px">
   <button class="btn pri" style="width:100%;justify-content:center;margin-top:12px;padding:11px">進入書房</button><div class="err" id="loginErr"></div>
   <div class="sub" style="font-size:12.5px;margin-top:16px">每台裝置登入一次後就會記住，不用每次輸入。</div></form></div>`;
   $('#loginForm').onsubmit=async e=>{ e.preventDefault(); const pw=e.target.pw.value; $('#loginErr').textContent='';
@@ -841,9 +971,9 @@ function viewLogin(){
 (async function(){
   const r=await Store.init();
   if(r.needLogin){ viewLogin(); return; }
-  db = r.db ? normalize(r.db) : null;
+  db = r.db ? normalize(cleanDb(r.db)) : null;
   if(!db){ db=seed(); try{ await Store.save(db);}catch(e){} }
-  route=parseHash(); render();
+  route=parseHash(); render(); initTabs();
 })();
 </script>
 </body>
