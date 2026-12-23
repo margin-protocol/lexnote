@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://margin-protocol.github.io/lexnote/fonts/ https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LEXNOTE. 我的法律書房</title>
 <meta name="description" content="LEXNOTE. 免費的法律筆記工具：章節、條文、體系圖、歷屆考題、判決資料庫。筆記只存在你自己的裝置，不會上傳。">
 <link rel="canonical" href="https://margin-protocol.github.io/lexnote/">
@@ -18,63 +18,72 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#F5F0E6; --paper:#FCFAF5; --paper2:#F0E9DC; --ink:#2A2520; --ink2:#6E6458; --ink3:#9C9284;
-  --line:#E2D8C7; --accent:#8A3A2C; --accent-soft:#F3E3D9; --gold:#A8843A;
+  --bg:#F5F0E6; --paper:#FCFAF5; --paper2:#F0E9DC; --ink:#2A2520; --ink2:#5C5348; --ink3:#73695C;
+  --line:#E2D8C7; --accent:#8A3A2C; --accent-soft:#F3E3D9; --gold:#85682E; --danger:#B4483A;
   --amber:#FBF0D3; --amber-b:#D9B65C; --blue:#E3ECF3; --blue-b:#7C9DB8; --red:#F7E1DE; --red-b:#C47A6E; --green:#E3EFE2; --green-b:#7FA67A; --brown:#EFE4DA; --brown-b:#9A7458;
   --mark:#F8E59B; --shadow:0 1px 2px rgba(60,40,20,.05),0 4px 16px rgba(60,40,20,.05);
   --mk-a:rgba(248,214,110,.6); --mk-pink:rgba(232,170,160,.34); --mk-blue:rgba(140,170,200,.3); --mk-ul:rgba(160,70,55,.75);
+  color-scheme:light;
   --serif:'Noto Serif TC',serif; --sans:'Noto Sans TC',system-ui,sans-serif; --latin:'Cormorant Garamond',serif;
 }
 [data-theme=dark]{
-  --bg:#171614; --paper:#201E1B; --paper2:#2A2723; --ink:#ECE5D8; --ink2:#AFA597; --ink3:#7E7569;
-  --line:#37322C; --accent:#D99478; --accent-soft:#3A2A23; --gold:#CBA75E;
+  --bg:#171614; --paper:#201E1B; --paper2:#2A2723; --ink:#ECE5D8; --ink2:#AFA597; --ink3:#91877B;
+  --line:#37322C; --accent:#D99478; --accent-soft:#3A2A23; --gold:#CBA75E; --danger:#E58C7E;
   --amber:#3A3220; --amber-b:#9C8240; --blue:#1F2B35; --blue-b:#5D7F9B; --red:#3A2421; --red-b:#A0625A; --green:#22301F; --green-b:#5F8A5A; --brown:#33281F; --brown-b:#8A6A50;
   --mark:#6B5A1E; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+  color-scheme:dark;
   --mk-a:rgba(200,160,60,.45); --mk-pink:rgba(200,120,110,.32); --mk-blue:rgba(110,150,190,.32); --mk-ul:rgba(230,140,120,.85);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
 a{color:var(--accent)}
 button{font-family:inherit;font-size:inherit;color:inherit}
-input,textarea,select{font-family:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;outline:none}
+input,textarea,select{font-family:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1:focus{outline:none}
+p,.sub,.qc,.qa,.js,.item-s{text-wrap:pretty}
 textarea{resize:vertical;min-height:90px;line-height:1.7}
 label{display:block;font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500}
 
 /* top bar */
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top-in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px}
+.top-in{max-width:1080px;margin:0 auto;padding:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));display:flex;align-items:center;gap:18px}
 .logo{font-family:var(--latin);font-weight:700;font-size:25px;letter-spacing:.06em;cursor:pointer;user-select:none;color:var(--ink);text-decoration:none}
 .logo span{color:var(--accent)}
 .nav{display:flex;gap:4px;flex:1}
 .nav a{padding:6px 12px;border-radius:999px;text-decoration:none;color:var(--ink2);font-size:14.5px}
 .nav a.on,.nav a:hover{background:var(--paper2);color:var(--ink)}
-.icon-btn{border:none;background:none;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+.icon-btn{position:relative;flex:none;border:none;background:none;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
 .icon-btn:hover{background:var(--paper2);color:var(--ink)}
 .icon-btn svg{width:19px;height:19px}
-.save-state{font-size:12.5px;color:var(--ink3);min-width:52px;text-align:right}
+.save-state{font-size:12.5px;color:var(--ink3);min-width:52px;text-align:right;white-space:nowrap}
 
-.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 90px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px max(20px,env(safe-area-inset-right)) 90px max(20px,env(safe-area-inset-left))}
 .crumbs{font-size:13.5px;color:var(--ink3);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .crumbs a{color:var(--ink2);text-decoration:none}
 .crumbs a:hover{color:var(--accent)}
 .crumbs i{font-style:normal;opacity:.5}
 
-h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0}
+h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0;text-wrap:balance}
 .h1{font-size:34px;font-weight:900;letter-spacing:.02em}
 .sub{color:var(--ink2);margin-top:6px}
 .eyebrow{font-family:var(--latin);letter-spacing:.2em;font-size:13px;color:var(--gold);font-weight:700;text-transform:uppercase}
 
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 15px;font-size:14px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--ink3)}
+.btn:active,.icon-btn:active,.card.add:active{transform:translateY(1px)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 [data-theme=dark] .btn.pri{color:#1a1310}
 .btn.pri:hover{filter:brightness(1.07)}
 .btn.ghost{border-color:transparent;background:none;color:var(--ink2)}
 .btn.ghost:hover{background:var(--paper2);color:var(--ink)}
-.btn.danger{color:#B4483A}
+.btn.danger{color:var(--danger)}
 .btn.sm{padding:4px 11px;font-size:13px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.head{display:flex;gap:10px 14px;align-items:flex-start;flex-wrap:wrap}
+.head-t{flex:1;min-width:240px}
+.head-acts{display:flex;align-items:center;gap:2px}
 .sp{flex:1}
 
 /* hero */
@@ -86,10 +95,17 @@ h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,border-color .15s;position:relative}
-.card:hover{transform:translateY(-2px);border-color:var(--ink3)}
+@media (hover:hover){.card:hover{transform:translateY(-2px);border-color:var(--ink3)}}
+.card:active,.item:active{border-color:var(--accent)}
+/* 整張卡片都是同一個連結：可以用鍵盤移動，也能開新分頁 */
+a.go{color:inherit;text-decoration:none}
+a.go::after{content:"";position:absolute;inset:0;border-radius:inherit}
+a.go:focus-visible{outline:none}
+.card:has(a.go:focus-visible),.item:has(a.go:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.card .tags,.item .tags{position:relative;z-index:1;width:fit-content}
 .card h3{font-size:21px;font-weight:700}
 .card .meta{font-size:13px;color:var(--ink3);margin-top:10px}
-.card.add{border-style:dashed;box-shadow:none;background:transparent;display:grid;place-items:center;color:var(--ink3);min-height:118px}
+.card.add{width:100%;text-align:center;border-style:dashed;box-shadow:none;background:transparent;display:grid;place-items:center;color:var(--ink3);min-height:118px}
 .card.add:hover{color:var(--accent);border-color:var(--accent)}
 .subj-mark{position:absolute;right:18px;top:16px;font-family:var(--serif);font-size:44px;line-height:1;color:var(--paper2);font-weight:900;pointer-events:none}
 
@@ -98,16 +114,20 @@ h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0}
 .sec-head h2{font-size:21px;font-weight:700}
 .sec-num{font-family:var(--latin);font-size:22px;color:var(--gold);font-weight:700;min-width:26px}
 .empty{color:var(--ink3);font-size:14.5px;padding:18px 0}
+.nores{padding:34px 0 10px}
+.nores h2{font-size:20px}
+.nores p{margin:8px 0 16px;color:var(--ink2);max-width:34em}
 
 .list{display:flex;flex-direction:column;gap:10px}
-.item{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 18px;cursor:pointer;transition:border-color .15s}
+.item{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 18px;cursor:pointer;transition:border-color .15s}
 .item:hover{border-color:var(--ink3)}
 .item-t{font-family:var(--serif);font-weight:700;font-size:17px}
 .item-s{color:var(--ink2);font-size:14px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ref{font-size:12.5px;color:var(--accent);background:var(--accent-soft);padding:1px 8px;border-radius:5px;margin-left:8px;font-family:var(--sans);font-weight:500;white-space:nowrap}
+.ref{font-size:12.5px;color:var(--accent);background:var(--accent-soft);padding:1px 8px;border-radius:5px;margin-left:.15em;font-family:var(--sans);font-weight:500;white-space:nowrap}
 
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.tag{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--paper2);color:var(--ink2);border:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.tag{position:relative;font-size:12px;line-height:1.75;padding:2px 10px;border-radius:999px;background:var(--paper2);color:var(--ink2);border:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.tag[aria-pressed=true]{outline:2px solid var(--accent);color:var(--ink)}
 .tag.t-高頻考點{background:var(--red);border-color:var(--red-b)}
 .tag.t-易混淆{background:var(--amber);border-color:var(--amber-b)}
 .tag.t-待複習{background:var(--blue);border-color:var(--blue-b)}
@@ -117,22 +137,32 @@ h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0}
 .ch-layout{display:grid;grid-template-columns:200px 1fr;gap:40px;margin-top:30px}
 .toc{position:sticky;top:80px;align-self:start;font-size:14.5px}
 .toc-t{font-size:12px;letter-spacing:.15em;color:var(--ink3);margin-bottom:10px}
-.toc a{display:flex;gap:10px;padding:6px 0;color:var(--ink2);text-decoration:none;border-left:2px solid var(--line);padding-left:12px}
-.toc a:hover{color:var(--accent);border-color:var(--accent)}
-.toc a b{font-family:var(--latin);color:var(--gold);font-weight:700}
+.toc button{display:flex;gap:10px;width:100%;padding:8px 0 8px 12px;color:var(--ink2);background:none;border:0;border-left:2px solid var(--line);cursor:pointer;text-align:left}
+.toc button:hover{color:var(--accent);border-color:var(--accent)}
+.toc button b{font-family:var(--latin);color:var(--gold);font-weight:700}
 @media (max-width:800px){.ch-layout{grid-template-columns:1fr}.toc{display:none}.hero .h1{font-size:32px}.h1{font-size:28px}.nav a{padding:6px 8px}}
-@media (max-width:560px){.nav{display:none}.top-in{gap:8px}.mnav{display:flex!important}}
-.mnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--paper);border-top:1px solid var(--line);justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+@media (max-width:560px){
+  .nav{display:none}.mnav{display:flex!important}
+  .top-in{gap:0;padding-top:6px;padding-bottom:6px;padding-right:max(8px,env(safe-area-inset-right))}
+  .icon-btn{width:44px;height:44px}.save-state{min-width:0;margin-right:6px}
+  .head-t{min-width:100%}.head-acts{margin-left:-14px}
+  .filters input{flex:1 1 100%}.filters select{flex:1 1 40%}
+}
+/* 最窄的手機：搜尋在底部導覽就有，頁首收掉一顆，標誌才不會被擠出畫面 */
+@media (max-width:359px){.top-in [data-act=search]{display:none}}
+.mnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--paper);border-top:1px solid var(--line);justify-content:space-around;padding:6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 .mnav a{text-decoration:none;color:var(--ink2);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 14px}
 .mnav a.on{color:var(--accent)}
 .mnav svg{width:21px;height:21px}
 
 .diagrams{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.dia{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;cursor:zoom-in}
+.dia{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.dia-img{display:block;width:100%;padding:0;border:0;background:#fff;cursor:zoom-in}
+.dia-img:focus-visible{outline-offset:-3px}
 .dia img{width:100%;height:190px;object-fit:contain;display:block;background:#fff}
 .dia .cap{padding:8px 12px;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;gap:6px}
 .dia .x{opacity:0;transition:opacity .15s}
-.dia:hover .x{opacity:1}
+.dia:hover .x,.dia:focus-within .x{opacity:1}
 @media (hover:none){.dia .x{opacity:1}}
 
 /* judgment & question cards */
@@ -150,6 +180,8 @@ h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0}
 .qcard .qa{white-space:pre-wrap;font-size:14.5px;margin-top:8px;color:var(--ink)}
 .status{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:12.5px}
 .status button{border:none;background:none;padding:3px 10px;cursor:pointer;color:var(--ink3)}
+.status button:hover{color:var(--ink)}
+.status button:focus-visible{outline-offset:-2px;border-radius:999px}
 .status button.on.s0{background:var(--paper2);color:var(--ink)}
 .status button.on.s1{background:var(--amber);color:var(--ink)}
 .status button.on.s2{background:var(--green);color:var(--ink)}
@@ -178,8 +210,7 @@ h1,h2,h3,h4{font-family:var(--serif);line-height:1.4;margin:0}
 .doc .callout.red{background:var(--red);border-color:var(--red-b)}
 .doc .callout.green{background:var(--green);border-color:var(--green-b)}
 .doc .callout.brown{background:var(--brown);border-color:var(--brown-b)}
-.doc .c-red{color:#B4483A}
-[data-theme=dark] .doc .c-red{color:#E58C7E}
+.doc .c-red{color:var(--danger)}
 .doc a.plink{background:var(--accent-soft);text-decoration:none;padding:0 6px;border-radius:5px;font-size:.92em}
 
 .paper{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;box-shadow:var(--shadow)}
@@ -206,14 +237,19 @@ body.editing .mnav{display:none!important}
 
 /* modal */
 .mask{position:fixed;inset:0;background:rgba(30,22,15,.4);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow:auto;animation:fade .15s}
-.modal{background:var(--paper);border-radius:16px;width:100%;max-width:620px;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-.modal h3{font-size:20px;margin-bottom:6px}
+.modal{background:var(--paper);border-radius:16px;width:100%;max-width:620px;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.25);outline:none}
+.modal h2{font-size:20px;margin-bottom:6px}
+.newtag{width:176px!important;padding:2px 12px!important;font-size:13px!important;border-radius:999px!important}
 .modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+/* 長表單：儲存鍵一直留在看得到的地方 */
+.modal form .acts{position:sticky;bottom:-6vh;z-index:2;background:var(--paper);margin:14px -26px -24px;padding:14px 26px 20px;border-top:1px solid var(--line);border-radius:0 0 16px 16px}
 @keyframes fade{from{opacity:0}}
 .picker{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:6px}
 .picker .pg{font-size:12.5px;color:var(--ink3);margin:8px 0 2px}
 .picker label{display:flex;gap:8px;align-items:center;margin:2px 0;font-size:14.5px;color:var(--ink);font-weight:400;cursor:pointer}
 .picker label input{width:auto}
+.pick{display:block;width:100%;padding:9px 4px;border:0;background:none;text-align:left;font-size:14.5px;cursor:pointer;border-radius:6px}
+.pick:hover{background:var(--paper2)}
 .picker .pl{padding-left:46px}
 .picker .pnode>.pkids{display:none}
 .picker .pnode.open>.pkids,.picker .pnode.fopen>.pkids{display:block}
@@ -229,20 +265,52 @@ body.editing .mnav{display:none!important}
 
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:60;display:grid;place-items:center;cursor:zoom-out;padding:20px}
 .lightbox img{max-width:100%;max-height:92vh;background:#fff;border-radius:6px}
+.lb-x{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#2A2520;font-size:22px;line-height:1;cursor:pointer}
+.lb-x:focus-visible{outline-color:#fff}
 
 .banner{background:var(--red);border:1px solid var(--red-b);padding:10px 16px;border-radius:10px;margin-bottom:18px;font-size:14.5px}
+.banner.note{background:var(--blue);border-color:var(--blue-b)}
+/* 內頁只留一行備份提醒，不跟內容搶位置 */
+.banner.slim{flex-wrap:nowrap;background:none;border-width:0 0 1px;border-color:var(--line);border-radius:0;padding:0 0 12px;font-size:13.5px;color:var(--ink2)}
 .hl{background:var(--mark);color:inherit;border-radius:2px}
 .stat{display:flex;gap:28px;justify-content:center;margin-top:22px;color:var(--ink3);font-size:13.5px}
+.stat b,.sec-num,.toc b{font-variant-numeric:lining-nums}
 .stat b{display:block;font-family:var(--latin);font-size:28px;color:var(--ink);line-height:1.1}
 
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}
 .login .box{width:100%;max-width:360px;text-align:center}
 .login .logo{font-size:42px}
-.err{color:#B4483A;font-size:14px;margin-top:10px;min-height:20px}
-.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:14px;z-index:70;animation:fade .2s}
+.err{color:var(--danger);font-size:14px;margin-top:10px;min-height:20px}
+.toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:14px;z-index:70;animation:fade .2s}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
 .filters select,.filters input{width:auto;padding:6px 12px;font-size:14px;border-radius:999px}
+
+/* ---------- 點擊範圍、觸控、動態偏好 ---------- */
+.btn,.linkchip,.crumbs a,.nav a{position:relative}
+.icon-btn::after,.btn::after,.nav a::after,.crumbs a::after{content:"";position:absolute;inset:-5px 0}
+.btn.sm::after{inset:-9px 0}
+.crumbs a::after{inset:-11px -9px}
+@media (pointer:coarse){
+  .nav a{padding-top:9px;padding-bottom:9px}
+  .tags,.linkchips,.chipsel{gap:12px 8px}
+  .tag{font-size:13px;padding:4px 12px}
+  .tag::after,.linkchip::after{content:"";position:absolute;inset:-6px -4px}
+  .linkchip{font-size:13px;padding:4px 10px}
+  .status{font-size:13px}.status button{min-height:44px;padding:3px 12px}
+  .qcard summary{padding:9px 0}.qcard details{padding-top:0}
+  .filters select,.filters input,.newtag{font-size:16px!important;min-height:44px}
+  .filters select,.filters input{padding:9px 14px}
+
+  .picker label{margin:0;padding:8px 0;min-height:44px}
+  .picker label input,.picker .ptw{flex:none}
+  .picker label input{width:20px;height:20px}
+  .picker .ptw{width:36px;height:44px;font-size:14px}.picker .psh{width:100%}
+  .picker .prow{padding-left:0}
+  .modal .btn{min-height:44px;padding-left:18px;padding-right:18px}
+  .toc button{min-height:44px;align-items:center}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -257,7 +325,11 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7
 const stripHtml = h => { const d=inertDoc().createElement('div'); d.innerHTML=h||''; d.querySelectorAll('img').forEach(i=>i.remove()); d.querySelectorAll('p,div,h2,h3,h4,li,br,td,th,tr').forEach(e=>e.after(' ')); return (d.textContent||'').replace(/\s+/g,' ').trim(); };
 const ls = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} } };
 const fmtDate = t => { if(!t) return ''; const d=new Date(t); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`; };
-function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
+const toastBox=document.createElement('div'); toastBox.setAttribute('role','status'); document.body.appendChild(toastBox);
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; toastBox.replaceChildren(t); setTimeout(()=>t.remove(),2600); }
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* 畫面重畫之後，把焦點放回同一顆按鈕，用鍵盤操作才不會每按一次就回到最上面 */
+const keyOf=el=>{ const b=el&&el.closest?el.closest('#app [data-act],#app [data-filter]'):null; return b?Object.entries(b.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''):''; };
 
 const IC = {
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -465,7 +537,7 @@ function initTabs(){
 function pushRecent(id){ let r=ls.get('lexnote-recent',[]); r=[id,...r.filter(x=>x!==id)].slice(0,8); ls.set('lexnote-recent',r); }
 
 /* ============ theme ============ */
-function applyTheme(){ document.documentElement.dataset.theme = ls.get('lexnote-theme','light'); }
+function applyTheme(){ const t=ls.get('lexnote-theme','light'); document.documentElement.dataset.theme=t; $('meta[name=theme-color]').content = t==='dark'?'#171614':'#F5F0E6'; }
 applyTheme();
 
 /* ============ router ============ */
@@ -474,24 +546,25 @@ function parseHash(){ const h=decodeURIComponent(location.hash.slice(1)); if(!h)
   const m=h.match(/^(s|c|p)-(.+)$/); if(m) return {name:{s:'subject',c:'chapter',p:'point'}[m[1]],id:m[2]};
   if(['judgments','questions','search'].includes(h)) return {name:h}; return {name:'home'}; }
 function go(h){ if(location.hash==='#'+h) render(); else location.hash=h; }
-window.addEventListener('hashchange',()=>{ route=parseHash(); render(); window.scrollTo(0,0); });
+window.addEventListener('hashchange',()=>{ document.activeElement?.blur?.(); route=parseHash(); render(); window.scrollTo(0,0);
+  if(document.activeElement===document.body){ const h=$('main h1'); if(h){ h.tabIndex=-1; h.focus({preventScroll:true}); } } });
 
 /* ============ shell ============ */
 function shell(inner){
   const n=route.name, dark=ls.get('lexnote-theme','light')==='dark';
-  const on=k=>(k==='home'?['home','subject','chapter','point'].includes(n):n===k)?'on':'';
+  const on=k=>(k==='home'?['home','subject','chapter','point'].includes(n):n===k)?'class="on" aria-current="page"':'';
   return `<header class="top"><div class="top-in">
     <a class="logo" href="#">LEXNOTE<span>.</span></a>
-    <nav class="nav"><a href="#" class="${on('home')}">書房</a><a href="#judgments" class="${on('judgments')}">判決庫</a><a href="#questions" class="${on('questions')}">考題庫</a></nav>
+    <nav class="nav" aria-label="主要導覽"><a href="#" ${on('home')}>書房</a><a href="#judgments" ${on('judgments')}>判決庫</a><a href="#questions" ${on('questions')}>考題庫</a></nav>
     <span class="sp"></span>
     <span class="save-state" id="saveState">${esc(saveState)}</span>
-    <button class="icon-btn" data-act="search" title="搜尋">${IC.search}</button>
-    <button class="icon-btn" data-act="theme" title="日間／夜間">${dark?IC.sun:IC.moon}</button>
-    <button class="icon-btn" data-act="settings" title="設定">${IC.gear}</button>
+    <button class="icon-btn" data-act="search" title="搜尋" aria-label="搜尋">${IC.search}</button>
+    <button class="icon-btn" data-act="theme" title="日間／夜間" aria-label="${dark?'切換成日間':'切換成夜間'}">${dark?IC.sun:IC.moon}</button>
+    <button class="icon-btn" data-act="settings" title="設定" aria-label="設定">${IC.gear}</button>
   </div></header>
   <main class="wrap">${conflict?`<div class="banner">另一台裝置剛剛更新過筆記，這台的修改還沒存進去。<button class="btn sm" data-act="reload">重新整理載入最新版</button></div>`:''}${tabBanner()}${backupBanner()}${inner}</main>
-  <footer style="text-align:center;color:var(--ink3);font-size:12.5px;padding:0 20px 90px">${CLOUD?'LEXNOTE. 朋友共用版・筆記存在雲端，知道密碼的人都看得到、也能修改':'LEXNOTE. 免費的法律筆記工具・筆記只存在你自己的裝置，不會上傳'}</footer>
-  <nav class="mnav"><a href="#" class="${on('home')}">${IC.book}書房</a><a href="#judgments" class="${on('judgments')}">${IC.gavel}判決庫</a><a href="#questions" class="${on('questions')}">${IC.pen}考題庫</a><a href="#search" class="${on('search')}">${IC.search}搜尋</a></nav>`;
+  <footer style="text-align:center;text-wrap:balance;color:var(--ink3);font-size:12.5px;padding:0 20px 90px">${CLOUD?'LEXNOTE. 朋友共用版・筆記存在雲端，知道密碼的人都看得到、也能修改':'LEXNOTE. 免費的法律筆記工具・筆記只存在你自己的裝置，不會上傳'}</footer>
+  <nav class="mnav" aria-label="底部導覽"><a href="#" ${on('home')}>${IC.book}書房</a><a href="#judgments" ${on('judgments')}>${IC.gavel}判決庫</a><a href="#questions" ${on('questions')}>${IC.pen}考題庫</a><a href="#search" ${on('search')}>${IC.search}搜尋</a></nav>`;
 }
 function tabBanner(){
   if(staleTab) return `<div class="banner">另一個分頁剛剛儲存了筆記。這個分頁接下來的修改可能會蓋掉那邊的內容。<button class="btn sm" data-act="reload">重新整理載入最新版</button></div>`;
@@ -502,11 +575,12 @@ function backupBanner(){
   if(CLOUD) return '';
   const last=ls.get('lexnote-lastbackup',0), days=last?Math.floor((Date.now()-last)/864e5):null;
   if(route.name!=='home' && (days!==null && days<7)) return '';
-  const msg = last===0 ? '你的筆記只存在這台裝置的瀏覽器裡，不會上傳到任何地方。換手機、換電腦或清除瀏覽器資料前，記得先匯出備份。' : (days>=7 ? `距離上次備份已經 ${days} 天了，記得匯出一份備份。` : `筆記只存在這台裝置的瀏覽器裡。上次備份：${fmtDate(last)}`);
-  return `<div class="banner row" style="background:var(--blue);border-color:var(--blue-b)"><span class="sp" style="min-width:200px">${msg}</span><button class="btn sm" data-act="settings">備份／搬到別台裝置</button></div>`;
+  const home=route.name==='home';
+  const msg = last===0 ? (home?'你的筆記只存在這台裝置的瀏覽器裡，不會上傳到任何地方。換手機、換電腦或清除瀏覽器資料前，記得先匯出備份。':'筆記只存在這台裝置，記得先匯出備份。') : (days>=7 ? `距離上次備份已經 ${days} 天了，記得匯出一份備份。` : `筆記只存在這台裝置的瀏覽器裡。上次備份：${fmtDate(last)}`);
+  return `<div class="banner row ${home?'note':'slim'}"><span class="sp" ${home?'style="min-width:200px"':''}>${msg}</span><button class="btn sm" data-act="settings">${home?'備份／搬到別台裝置':'去備份'}</button></div>`;
 }
-function crumbs(items){ return `<div class="crumbs">${items.map((it,i)=>(i?'<i>/</i>':'')+(it[1]?`<a href="${it[1]}">${esc(it[0])}</a>`:`<span>${esc(it[0])}</span>`)).join('')}</div>`; }
-const tagsHtml = (tags=[]) => tags.length?`<div class="tags">${tags.map(t=>`<span class="tag t-${esc(t)}" data-act="tag" data-tag="${esc(t)}">${esc(t)}</span>`).join('')}</div>`:'';
+function crumbs(items){ return `<nav class="crumbs" aria-label="所在位置">${items.map((it,i)=>(i?'<i aria-hidden="true">/</i>':'')+(it[1]?`<a href="${it[1]}">${esc(it[0])}</a>`:`<span>${esc(it[0])}</span>`)).join('')}</nav>`; }
+const tagsHtml = (tags=[]) => tags.length?`<div class="tags">${tags.map(t=>`<button type="button" class="tag t-${esc(t)}" data-act="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
 
 /* ============ views ============ */
 function viewHome(){
@@ -522,25 +596,25 @@ function viewHome(){
   </section>
   <div class="section"><div class="sec-head"><h2>科目</h2><span class="sp"></span></div>
     <div class="grid">${db.subjects.map(s=>{ const cs=db.chapters.filter(c=>c.subjectId===s.id); const pc=db.points.filter(p=>cs.some(c=>c.id===p.chapterId)).length;
-      return `<div class="card" data-go="s-${s.id}"><div class="subj-mark">${esc((s.name||'')[0]||'')}</div><h3>${esc(s.name)}</h3><div class="sub" style="font-size:14px">${esc(s.sub||'')}</div><div class="meta">${cs.length} 個章節・${pc} 個條文</div></div>`; }).join('')}
-      <div class="card add" data-act="addSubject">＋ 新增科目</div></div></div>
+      return `<div class="card"><div class="subj-mark" aria-hidden="true">${esc((s.name||'')[0]||'')}</div><h3><a class="go" href="#s-${s.id}">${esc(s.name)}</a></h3><div class="sub" style="font-size:14px">${esc(s.sub||'')}</div><div class="meta">${cs.length} 個章節・${pc} 個條文</div></div>`; }).join('')}
+      <button type="button" class="card add" data-act="addSubject">＋ 新增科目</button></div></div>
   ${recent.length?`<div class="section"><div class="sec-head"><h2>最近閱讀</h2></div><div class="list">${recent.map(x=>{
-      if(x.subjectId!==undefined && x.diagrams!==undefined){ const s=db.subjects.find(s=>s.id===x.subjectId); return `<div class="item" data-go="c-${x.id}"><div class="item-t">${esc(x.name)}</div><div class="item-s">${esc(s?.name||'')} · ${esc(x.part||'')}</div></div>`; }
-      if(x.chapterId!==undefined){ const c=chOfPoint(x); return `<div class="item" data-go="p-${x.id}"><div class="item-t">${pHead(x)}</div><div class="item-s">${esc(c?.name||'')}</div></div>`; }
+      if(x.subjectId!==undefined && x.diagrams!==undefined){ const s=db.subjects.find(s=>s.id===x.subjectId); return `<div class="item"><div class="item-t"><a class="go" href="#c-${x.id}">${esc(x.name)}</a></div><div class="item-s">${esc(s?.name||'')} · ${esc(x.part||'')}</div></div>`; }
+      if(x.chapterId!==undefined){ const c=chOfPoint(x); return `<div class="item"><div class="item-t"><a class="go" href="#p-${x.id}">${pHead(x)}</a></div><div class="item-s">${esc(c?.name||'')}</div></div>`; }
       return ''; }).join('')}</div></div>`:''}
   ${stars.length?`<div class="section"><div class="sec-head"><h2>收藏條文</h2></div><div class="list">${stars.map(pointItem).join('')}</div></div>`:''}`;
 }
-function pointItem(p){ const c=chOfPoint(p); return `<div class="item" data-go="p-${p.id}"><div class="item-t">${pHead(p)}</div><div class="item-s">${esc(c?c.name+'　':'')}${esc(stripHtml(p.html).slice(0,120))}</div>${tagsHtml(p.tags)}</div>`; }
+function pointItem(p){ const c=chOfPoint(p); return `<div class="item"><div class="item-t"><a class="go" href="#p-${p.id}">${pHead(p)}</a></div><div class="item-s">${esc(c?c.name+'　':'')}${esc(stripHtml(p.html).slice(0,120))}</div>${tagsHtml(p.tags)}</div>`; }
 
 function viewSubject(s){
   const cs=db.chapters.filter(c=>c.subjectId===s.id);
   const parts=[...new Set(cs.map(c=>c.part||'未分類'))];
   return crumbs([['書房','#'],[s.name]])+`
-  <div class="row"><div><h1 class="h1">${esc(s.name)}</h1><div class="sub">${esc(s.sub||'')}</div></div><span class="sp"></span>
-  <button class="btn ghost" data-act="editSubject" data-id="${s.id}">編輯科目</button><button class="btn pri" data-act="addChapter" data-id="${s.id}">＋ 新增章節</button></div>
+  <div class="head"><div class="head-t"><h1 class="h1">${esc(s.name)}</h1><div class="sub">${esc(s.sub||'')}</div></div>
+  <div class="head-acts"><button class="btn ghost" data-act="editSubject" data-id="${s.id}">編輯科目</button><button class="btn pri" data-act="addChapter" data-id="${s.id}">＋ 新增章節</button></div></div>
   ${cs.length?parts.map(pt=>`<div class="section"><div class="sec-head"><h2>${esc(pt)}</h2></div><div class="grid">${cs.filter(c=>(c.part||'未分類')===pt).map(c=>{ const n=db.points.filter(p=>p.chapterId===c.id).length;
-    return `<div class="card" data-go="c-${c.id}"><h3 style="font-size:19px">${esc(c.name)}</h3><div class="sub" style="font-size:13.5px">${esc(c.ref||'')}</div>${tagsHtml(c.tags)}<div class="meta">${n} 個條文</div></div>`; }).join('')}</div></div>`).join('')
-  :`<div class="empty" style="margin-top:30px">還沒有章節。按右上「新增章節」開始。</div>`}`;
+    return `<div class="card"><h3 style="font-size:19px"><a class="go" href="#c-${c.id}">${esc(c.name)}</a></h3><div class="sub" style="font-size:13.5px">${esc(c.ref||'')}</div>${tagsHtml(c.tags)}<div class="meta">${n} 個條文</div></div>`; }).join('')}</div></div>`).join('')
+  :`<div class="empty" style="margin-top:30px">還沒有章節。按「新增章節」開始。</div>`}`;
 }
 
 function viewChapter(c){
@@ -550,13 +624,13 @@ function viewChapter(c){
   const qs=linkedTo(db.questions,ids), js=linkedTo(db.judgments,ids);
   pushRecent(c.id);
   return crumbs([['書房','#'],[s?.name||'',s?'#s-'+s.id:''],[c.part||''],[c.name]])+`
-  <div class="row" style="align-items:flex-start"><div><div class="eyebrow">${esc(s?.name||'')} · ${esc(c.part||'')}</div><h1 class="h1">${esc(c.name)}</h1><div class="sub">${esc(c.ref||'')}${c.ref?'｜':''}章節總覽</div>${tagsHtml(c.tags)}</div><span class="sp"></span>
-  <button class="btn ghost" data-act="editChapter" data-id="${c.id}">編輯章節</button></div>
-  <div class="ch-layout"><aside class="toc"><div class="toc-t">章節導覽</div>
-    <a href="javascript:void 0" data-scroll="sec1"><b>01</b>體系圖</a><a href="javascript:void 0" data-scroll="sec2"><b>02</b>條文</a><a href="javascript:void 0" data-scroll="sec3"><b>03</b>歷屆考題</a><a href="javascript:void 0" data-scroll="sec4"><b>04</b>相關判決</a></aside>
+  <div class="head"><div class="head-t"><div class="eyebrow">${esc(s?.name||'')} · ${esc(c.part||'')}</div><h1 class="h1">${esc(c.name)}</h1><div class="sub">${esc(c.ref||'')}${c.ref?'｜':''}章節總覽</div>${tagsHtml(c.tags)}</div>
+  <div class="head-acts"><button class="btn ghost" data-act="editChapter" data-id="${c.id}">編輯章節</button></div></div>
+  <div class="ch-layout"><nav class="toc" aria-label="章節導覽"><div class="toc-t">章節導覽</div>
+    <button type="button" data-scroll="sec1"><b>01</b>體系圖</button><button type="button" data-scroll="sec2"><b>02</b>條文</button><button type="button" data-scroll="sec3"><b>03</b>歷屆考題</button><button type="button" data-scroll="sec4"><b>04</b>相關判決</button></nav>
   <div>
     <div class="section" id="sec1" style="margin-top:0"><div class="sec-head"><span class="sec-num">01</span><h2>體系圖</h2><span class="sp"></span><button class="btn sm" data-act="addDiagram" data-id="${c.id}">＋ 上傳圖片</button></div>
-      ${(c.diagrams||[]).length?`<div class="diagrams">${c.diagrams.map((d,i)=>`<div class="dia" data-act="zoom"><img data-img="${esc(d.img)}" alt=""><div class="cap"><span class="sp">${esc(d.cap||'體系圖')}</span><button class="btn ghost sm x" data-act="capDiagram" data-id="${c.id}" data-i="${i}">改名</button><button class="btn ghost sm x danger" data-act="delDiagram" data-id="${c.id}" data-i="${i}">刪除</button></div></div>`).join('')}</div>`:`<div class="empty">上傳手繪或做好的體系圖，點圖片可以放大看。</div>`}</div>
+      ${(c.diagrams||[]).length?`<div class="diagrams">${c.diagrams.map((d,i)=>`<div class="dia"><button type="button" class="dia-img" data-act="zoom" aria-label="放大「${esc(d.cap||'體系圖')}」"><img data-img="${esc(d.img)}" alt=""></button><div class="cap"><span class="sp">${esc(d.cap||'體系圖')}</span><button class="btn ghost sm x" data-act="capDiagram" data-id="${c.id}" data-i="${i}">改名</button><button class="btn ghost sm x danger" data-act="delDiagram" data-id="${c.id}" data-i="${i}">刪除</button></div></div>`).join('')}</div>`:`<div class="empty">上傳手繪或做好的體系圖，點圖片可以放大看。</div>`}</div>
     <div class="section" id="sec2"><div class="sec-head"><span class="sec-num">02</span><h2>條文</h2><span class="sp"></span><button class="btn sm pri" data-act="addPoint" data-id="${c.id}">＋ 新增條文</button></div>
       ${ps.length?`<div class="list">${ps.map(pointItem).join('')}</div>`:`<div class="empty">還沒有條文。</div>`}</div>
     <div class="section" id="sec3"><div class="sec-head"><span class="sec-num">03</span><h2>歷屆考題</h2><span class="sp"></span><button class="btn sm" data-act="addQuestion" data-link="${c.id}">＋ 新增考題</button></div>
@@ -568,21 +642,21 @@ function viewChapter(c){
 
 const artNum=r=>{ const m=String(r||'').match(/(\d+)(?:\s*條?\s*(?:之|-)\s*(\d+))?/); return m?(+m[1])+(m[2]?+m[2]/100:0):1e9; };
 const pName=p=>p.title||p.ref||'未命名條文';
-const pHead=(p,st='')=>p.title?`${esc(p.title)}${p.ref?`<span class="ref"${st}>${esc(p.ref)}</span>`:''}`:esc(p.ref||'未命名條文');
+const pHead=(p,st='')=>p.title?`${esc(p.title)}${p.ref?` <span class="ref"${st}>${esc(p.ref)}</span>`:''}`:esc(p.ref||'未命名條文');
 const sortArticles=ps=>[...ps].sort((a,b)=>artNum(a.ref||a.title)-artNum(b.ref||b.title));
 function viewPoint(p){
   const c=chOfPoint(p), s=c&&db.subjects.find(x=>x.id===c.subjectId);
   const js=linkedTo(db.judgments,[p.id]), qs=linkedTo(db.questions,[p.id]);
   pushRecent(p.id);
   return crumbs([['書房','#'],[s?.name||'',s?'#s-'+s.id:''],[c?.name||'',c?'#c-'+c.id:''],[pName(p)]])+`
-  <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:240px">
+  <div class="head"><div class="head-t">
     <div class="eyebrow">條文</div><h1 class="h1">${pHead(p,' style="font-size:14px;vertical-align:middle"')}</h1>${tagsHtml(p.tags)}</div>
-    <button class="icon-btn" data-act="star" data-id="${p.id}" title="收藏" style="color:${p.star?'var(--gold)':''}">${p.star?IC.starf:IC.star}</button>
-    <button class="btn ghost" data-act="editPointMeta" data-id="${p.id}">標題／標籤</button>
+    <div class="head-acts"><button class="icon-btn" data-act="star" data-id="${p.id}" title="收藏" aria-label="收藏" aria-pressed="${!!p.star}" style="color:${p.star?'var(--gold)':''}">${p.star?IC.starf:IC.star}</button>
+    <button class="btn ghost" data-act="editPointMeta" data-id="${p.id}">標題／標籤</button></div>
 </div>
-  <div class="section" style="margin-top:26px"><div class="sec-head"><span class="sec-num">§</span><h2>條文與筆記</h2><span class="sp"></span><button class="btn sm ${editing===p.id+':html'?'pri':''}" data-act="toggleEdit" data-id="${p.id}" data-field="html">${editing===p.id+':html'?'完成':'編輯'}</button></div>
+  <div class="section" style="margin-top:26px"><div class="sec-head"><span class="sec-num">§</span><h2>條文與筆記</h2><span class="sp"></span><button class="btn sm ${editing===p.id+':html'?'pri':''}" data-act="toggleEdit" data-id="${p.id}" data-field="html" aria-label="${editing===p.id+':html'?'完成編輯':'編輯'}條文與筆記">${editing===p.id+':html'?'完成':'編輯'}</button></div>
     <div class="docslot" data-id="${p.id}" data-field="html"></div></div>
-  <div class="section"><div class="sec-head"><span class="sec-num">+</span><h2>補充筆記</h2><span class="sp"></span><button class="btn sm ${editing===p.id+':note'?'pri':''}" data-act="toggleEdit" data-id="${p.id}" data-field="note">${editing===p.id+':note'?'完成':'編輯'}</button></div>
+  <div class="section"><div class="sec-head"><span class="sec-num">+</span><h2>補充筆記</h2><span class="sp"></span><button class="btn sm ${editing===p.id+':note'?'pri':''}" data-act="toggleEdit" data-id="${p.id}" data-field="note" aria-label="${editing===p.id+':note'?'完成編輯':'編輯'}補充筆記">${editing===p.id+':note'?'完成':'編輯'}</button></div>
     <div class="docslot" data-id="${p.id}" data-field="note"></div></div>
   <div class="section"><div class="sec-head"><span class="sec-num">Q</span><h2>相關考題</h2><span class="sp"></span><button class="btn sm" data-act="addQuestion" data-link="${p.id}">＋ 新增</button></div>
     ${qs.length?`<div class="list">${qs.map(questionCard).join('')}</div>`:`<div class="empty">還沒有連到這個條文的考題。</div>`}</div>
@@ -595,20 +669,21 @@ function linkChips(links=[]){ const xs=links.map(byId).filter(Boolean); if(!xs.l
   return `<div class="linkchips">${xs.map(x=>x.chapterId!==undefined?`<a class="linkchip" href="#p-${x.id}">${esc(pName(x))}</a>`:`<a class="linkchip" href="#c-${x.id}">${esc(x.name)}</a>`).join('')}</div>`; }
 function judgmentCard(j){
   return `<div class="jcard"><div class="row"><div style="flex:1;min-width:200px"><div class="jt">${esc(j.court||'')}${j.court&&j.no?'｜':''}${esc(j.no||'')}</div><div class="jm">${j.date?'裁判日期：'+esc(j.date):''}</div></div>
-    ${j.url&&safeUrl(j.url)?`<a class="btn sm" href="${esc(j.url)}" target="_blank" rel="noopener">開啟判決 ↗</a>`:''}<button class="btn ghost sm" data-act="editJudgment" data-id="${j.id}">編輯</button></div>
+    ${j.url&&safeUrl(j.url)?`<a class="btn sm" href="${esc(j.url)}" target="_blank" rel="noopener">開啟判決 ↗</a>`:''}<button class="btn ghost sm" data-act="editJudgment" data-id="${j.id}" aria-label="編輯判決 ${esc(j.no||j.court||'')}">編輯</button></div>
     ${j.issue?`<div class="ji"><b>核心爭點</b>　${esc(j.issue)}</div>`:''}${j.summary?`<div class="js">${esc(j.summary)}</div>`:''}${tagsHtml(j.tags)}${linkChips(j.links)}</div>`;
 }
 function questionCard(q){
   const head=[q.exam,q.year&&q.year+'年',q.num&&'第'+q.num+'題',q.type].filter(Boolean).join('・');
   return `<div class="qcard"><div class="row"><div class="qt" style="flex:1;min-width:180px">${esc(head||'考題')}</div>
-    <div class="status">${STATUS.map((s,i)=>`<button class="s${i} ${(q.status||0)===i?'on':''}" data-act="qstatus" data-id="${q.id}" data-s="${i}">${s}</button>`).join('')}</div>
-    <button class="btn ghost sm" data-act="editQuestion" data-id="${q.id}">編輯</button></div>
+    <div class="status" role="group" aria-label="作答狀態">${STATUS.map((s,i)=>`<button class="s${i} ${(q.status||0)===i?'on':''}" data-act="qstatus" data-id="${q.id}" data-s="${i}" aria-pressed="${(q.status||0)===i}">${s}</button>`).join('')}</div>
+    <button class="btn ghost sm" data-act="editQuestion" data-id="${q.id}" aria-label="編輯考題 ${esc(head)}">編輯</button></div>
     ${q.content?`<div class="qc">${esc(q.content)}</div>`:''}
     ${q.answer?`<details><summary>看擬答</summary><div class="qa">${esc(q.answer)}</div></details>`:''}
     ${tagsHtml(q.tags)}${linkChips(q.links)}</div>`;
 }
 
 let jf={q:'',tag:''}, qf={q:'',status:'',exam:''};
+const noMatch=n=>`<div class="nores"><h2>沒有符合條件的${n}</h2><p>換個關鍵字，或把篩選清掉重新看全部。</p><button class="btn" data-act="clearFilter">清除篩選</button></div>`;
 function viewJudgments(){
   const tags=[...new Set(db.judgments.flatMap(j=>j.tags||[]))];
   let xs=[...db.judgments].sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -616,7 +691,7 @@ function viewJudgments(){
   if(jf.tag) xs=xs.filter(j=>(j.tags||[]).includes(jf.tag));
   return `<div class="row"><div><div class="eyebrow">Judgments</div><h1 class="h1">判決資料庫</h1><div class="sub">一份判決建立一次，就能連到好幾個條文。</div></div><span class="sp"></span><button class="btn pri" data-act="addJudgment">＋ 新增判決</button></div>
   <div class="filters"><input data-filter="jq" aria-label="搜尋判決" placeholder="搜尋字號、爭點…" value="${esc(jf.q)}"><select data-filter="jtag" aria-label="標籤篩選"><option value="">全部標籤</option>${tags.map(t=>`<option ${jf.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
-  <div class="list">${xs.map(judgmentCard).join('')||'<div class="empty">還沒有判決。</div>'}</div>`;
+  <div class="list">${xs.map(judgmentCard).join('')||(db.judgments.length?noMatch('判決'):'<div class="empty">還沒有判決。按「新增判決」建立第一筆。</div>')}</div>`;
 }
 function viewQuestions(){
   const exams=[...new Set(db.questions.map(q=>q.exam).filter(Boolean))];
@@ -628,7 +703,7 @@ function viewQuestions(){
   <div class="filters"><input data-filter="qq" aria-label="搜尋考題" placeholder="搜尋題目、擬答…" value="${esc(qf.q)}">
   <select data-filter="qstatus" aria-label="狀態篩選"><option value="">全部狀態</option>${STATUS.map((s,i)=>`<option value="${i}" ${qf.status===String(i)?'selected':''}>${s}</option>`).join('')}</select>
   <select data-filter="qexam" aria-label="考試篩選"><option value="">全部考試</option>${exams.map(t=>`<option ${qf.exam===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
-  <div class="list">${xs.map(questionCard).join('')||'<div class="empty">還沒有考題。</div>'}</div>`;
+  <div class="list">${xs.map(questionCard).join('')||(db.questions.length?noMatch('考題'):'<div class="empty">還沒有考題。按「新增考題」建立第一題。</div>')}</div>`;
 }
 
 function viewSearch(){
@@ -642,23 +717,27 @@ function viewSearch(){
     const qs=db.questions.filter(x=>hit([x.exam,x.year,x.content,x.answer],x.tags));
     const total=cs.length+ps.length+js.length+qs.length;
     const snip=(text)=>{ if(tagMode) return esc(text.slice(0,110)); const i=text.toLowerCase().indexOf(k); const st=Math.max(0,i-40); const s=text.slice(st,st+130); return (st?'…':'')+esc(s).replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<span class="hl">${m}</span>`); };
-    body=`<div class="sub" style="margin:14px 0">找到 ${total} 筆</div>
-    ${cs.length?`<div class="section"><div class="sec-head"><h2>章節</h2></div><div class="list">${cs.map(c=>`<div class="item" data-go="c-${c.id}"><div class="item-t">${esc(c.name)}</div><div class="item-s">${esc(c.ref||'')}</div></div>`).join('')}</div></div>`:''}
-    ${ps.length?`<div class="section"><div class="sec-head"><h2>條文</h2></div><div class="list">${ps.map(p=>`<div class="item" data-go="p-${p.id}"><div class="item-t">${pHead(p)}</div><div class="item-s">${snip(stripHtml((p.html||'')+' '+(p.note||'')))}</div>${tagsHtml(p.tags)}</div>`).join('')}</div></div>`:''}
+    body=!total?`<div class="nores" role="status"><h2>沒有找到「${esc(q)}」</h2><p>試試少打幾個字或換個說法。條文可以直接打條號，例如 221。</p></div>`:`<div class="sub" role="status" style="margin:14px 0">找到 ${total} 筆</div>
+    ${cs.length?`<div class="section"><div class="sec-head"><h2>章節</h2></div><div class="list">${cs.map(c=>`<div class="item"><div class="item-t"><a class="go" href="#c-${c.id}">${esc(c.name)}</a></div><div class="item-s">${esc(c.ref||'')}</div></div>`).join('')}</div></div>`:''}
+    ${ps.length?`<div class="section"><div class="sec-head"><h2>條文</h2></div><div class="list">${ps.map(p=>`<div class="item"><div class="item-t"><a class="go" href="#p-${p.id}">${pHead(p)}</a></div><div class="item-s">${snip(stripHtml((p.html||'')+' '+(p.note||'')))}</div>${tagsHtml(p.tags)}</div>`).join('')}</div></div>`:''}
     ${js.length?`<div class="section"><div class="sec-head"><h2>判決</h2></div><div class="list">${js.map(judgmentCard).join('')}</div></div>`:''}
     ${qs.length?`<div class="section"><div class="sec-head"><h2>考題</h2></div><div class="list">${qs.map(questionCard).join('')}</div></div>`:''}`;
   }
   const alltags=[...new Set([...db.points,...db.chapters,...db.judgments,...db.questions].flatMap(x=>x.tags||[]))];
   return `<div class="eyebrow">Search</div><h1 class="h1">搜尋</h1>
   <form class="searchbox" data-form="search" style="margin:18px 0 0;max-width:none">${IC.search}<input name="q" aria-label="搜尋" value="${esc(searchQ)}" placeholder="搜尋條文、罪名、判決、考題…" autocomplete="off"></form>
-  ${alltags.length?`<div class="tags" style="margin-top:14px">${alltags.map(t=>`<span class="tag t-${esc(t)}" data-act="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('')}</div>`:''}${body}`;
+  ${alltags.length?`<div class="tags" style="margin-top:14px">${alltags.map(t=>`<button type="button" class="tag t-${esc(t)}" data-act="tag" data-tag="${esc(t)}" aria-pressed="${q==='#'+t}">#${esc(t)}</button>`).join('')}</div>`:''}${body}`;
 }
 
 /* ============ render ============ */
 let editing=null; // "id:field"
+function pageTitle(){
+  const x=route.id&&byId(route.id), t=x?(x.name||pName(x)):route.id?'找不到這一頁':{judgments:'判決資料庫',questions:'考題資料庫',search:'搜尋'}[route.name];
+  document.title=t?`${t}｜LEXNOTE.`:'LEXNOTE. 我的法律書房';
+}
 function render(){
-  const app=$('#app'); let inner='';
-  const r=route;
+  const app=$('#app'); let inner=''; const fk=keyOf(document.activeElement);
+  const r=route; pageTitle();
   if(r.name==='subject'){ const s=db.subjects.find(x=>x.id===r.id); inner=s?viewSubject(s):notFound(); }
   else if(r.name==='chapter'){ const c=db.chapters.find(x=>x.id===r.id); inner=c?viewChapter(c):notFound(); }
   else if(r.name==='point'){ const p=db.points.find(x=>x.id===r.id); inner=p?viewPoint(p):notFound(); }
@@ -668,10 +747,10 @@ function render(){
   else inner=viewHome();
   app.innerHTML=shell(inner);
   $$('.docslot').forEach(mountDoc); document.body.classList.toggle('editing', !!editing);
-  resolveImgs(app);
+  resolveImgs(app); if(fk) $(fk,app)?.focus({preventScroll:true});
   if(r.name==='search'){ const i=$('.searchbox input'); if(i&&!searchQ) i.focus(); }
 }
-const notFound=()=>`<div class="empty">找不到這一頁，可能已經被刪除了。<a href="#">回書房</a></div>`;
+const notFound=()=>`<div class="nores"><h1 class="h1">找不到這一頁</h1><p>這則筆記可能已經刪除，或是存在另一台裝置上。</p><a class="btn" href="#" style="color:inherit;text-decoration:none">回書房</a></div>`;
 
 function mountDoc(slot){
   const obj=byId(slot.dataset.id), field=slot.dataset.field, key=obj.id+':'+field;
@@ -680,7 +759,8 @@ function mountDoc(slot){
     slot.appendChild(ed); setTimeout(()=>$('.ed-area',ed).focus(),30);
   } else {
     const html=obj[field]||'';
-    slot.innerHTML = html? `<div class="paper doc">${sanitize(html)}</div>` : `<div class="empty">${field==='note'?'還沒有補充筆記，按右邊「編輯」開始寫。':'還沒有內容，按右邊「編輯」貼上條文、寫重點。'}</div>`;
+    slot.innerHTML = html? `<div class="paper doc" ${/<img/i.test(html)?'data-zoomable':''}>${sanitize(html)}</div>` : `<div class="empty">${field==='note'?'還沒有補充筆記，按「編輯」開始寫。':'還沒有內容，按「編輯」貼上條文、寫重點。'}</div>`;
+    $$('[data-zoomable] img',slot).forEach(i=>{ i.tabIndex=0; i.setAttribute('role','button'); i.setAttribute('aria-label','放大這張圖'); });
   }
 }
 
@@ -725,7 +805,7 @@ let flushEditor=null;
 function makeEditor(html,onChange,ph,onDone){
   const w=document.createElement('div'); w.className='ed';
   const B=(a,l,t)=>`<button type="button" data-ed="${a}" title="${t||''}">${l}</button>`;
-  w.innerHTML=`<div class="ed-bar"><button type="button" data-ed="done" class="done">✓ 完成</button>${B('h2','<b>大標</b>')}${B('h3','<b>小標</b>')}${B('p','內文')}<span class="sep"></span>${B('bold','<b>B</b>','粗體')}${B('italic','<i>I</i>','斜體')}${B('underline','<u>U</u>','底線')}${B('hlmenu','<span style="background:linear-gradient(transparent 55%,var(--mk-a) 55%);padding:0 2px">畫重點</span> ▾','選一種畫重點的樣式')}${B('red','<span style="color:#B4483A">紅字</span>')}<span class="sep"></span>${B('ul','• 清單')}${B('ol','1. 編號')}<span class="sep"></span>${B('c-amber','🟨 重點')}${B('c-blue','🟦 提醒')}${B('c-red','🟥 易混淆')}${B('c-green','🟩 實務')}${B('c-brown','🟫 學說')}<span class="sep"></span>${B('table','表格')}${B('img','圖片')}${B('link','連結')}${B('plink','連條文')}${B('hr','分隔線')}${B('clear','清除格式')}${B('delblock','🗑 刪除方塊','刪除游標所在的提示框、表格或點選的圖片')}</div>
+  w.innerHTML=`<div class="ed-bar" role="toolbar" aria-label="文字格式"><button type="button" data-ed="done" class="done">✓ 完成</button>${B('h2','<b>大標</b>')}${B('h3','<b>小標</b>')}${B('p','內文')}<span class="sep"></span>${B('bold','<b>B</b>','粗體')}${B('italic','<i>I</i>','斜體')}${B('underline','<u>U</u>','底線')}${B('hlmenu','<span style="background:linear-gradient(transparent 55%,var(--mk-a) 55%);padding:0 2px">畫重點</span> ▾','選一種畫重點的樣式')}${B('red','<span style="color:var(--danger)">紅字</span>')}<span class="sep"></span>${B('ul','• 清單')}${B('ol','1. 編號')}<span class="sep"></span>${B('c-amber','🟨 重點')}${B('c-blue','🟦 提醒')}${B('c-red','🟥 易混淆')}${B('c-green','🟩 實務')}${B('c-brown','🟫 學說')}<span class="sep"></span>${B('table','表格')}${B('img','圖片')}${B('link','連結')}${B('plink','連條文')}${B('hr','分隔線')}${B('clear','清除格式')}${B('delblock','🗑 刪除方塊','刪除游標所在的提示框、表格或點選的圖片')}</div>
   <div class="ed-area doc" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(ph.split('…')[0]||'筆記內容')}" data-ph="${esc(ph)}"></div><input type="file" accept="image/*" hidden>`;
   const area=$('.ed-area',w), file=$('input[type=file]',w), bar=$('.ed-bar',w); const mainBar=bar.innerHTML;
   const hlBar=`<button type="button" data-ed="hl-back">‹ 返回</button>${B('mark','<span style="background:linear-gradient(transparent 55%,var(--mk-a) 55%);padding:0 2px">螢光</span>','半截螢光')}${B('hl-pink','<span style="background:var(--mk-pink);border-radius:3px;padding:0 4px">粉底</span>','粉色底')}${B('hl-blue','<span style="background:var(--mk-blue);border-radius:3px;padding:0 4px">藍底</span>','藍色底')}${B('ul-red','<span style="text-decoration:underline;text-decoration-color:var(--mk-ul);text-decoration-thickness:2px;text-underline-offset:4px">底線</span>','紅色底線')}${B('hl-none','取消標記','把選取文字的標記拿掉')}`;
@@ -807,12 +887,24 @@ function makeEditor(html,onChange,ph,onDone){
 }
 
 /* ============ modals ============ */
+let modalSeq=0;
+/* 視窗打開時，後面的頁面（和下層視窗）都不能被點到或用鍵盤選到 */
+function syncInert(){ const layers=$$('.mask,.lightbox'); $('#app').inert=layers.length>0; layers.forEach((x,i)=>x.inert=i<layers.length-1); }
+function closeLayer(m,back,key){ m.remove(); syncInert(); const el=back&&back.isConnected?back:(key&&$(key)); if(el) el.focus({preventScroll:true}); }
 function modal(html,onMount){
-  const m=document.createElement('div'); m.className='mask'; m.innerHTML=`<div class="modal">${html}</div>`;
-  m.addEventListener('mousedown',e=>{ if(e.target===m) m.remove(); });
-  document.body.appendChild(m); onMount&&onMount(m, ()=>m.remove()); const f=$('input,textarea',m); if(f) setTimeout(()=>f.focus(),30); return m;
+  const back=document.activeElement, key=keyOf(back), m=document.createElement('div'); m.className='mask';
+  m.innerHTML=`<div class="modal" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+  const box=m.firstElementChild, h=$('h2',box); if(h){ h.id='dlg'+(++modalSeq); box.setAttribute('aria-labelledby',h.id); }
+  const filled=()=>JSON.stringify([$$('[name]',m).map(x=>x.value),$$('input:checked',m).map(x=>x.value),$$('.tag.on',m).map(x=>x.dataset.t)]);
+  let start=''; const close=()=>closeLayer(m,back,key);
+  /* 點到外面或按 Esc：表單改過就先問一聲，免得打到一半的內容不見 */
+  const leave=()=>{ if($('form',m) && filled()!==start) askConfirm('剛剛填的內容還沒儲存，要放棄嗎？',close,'放棄'); else close(); };
+  m.addEventListener('mousedown',e=>{ if(e.target===m){ e.preventDefault(); leave(); } });
+  m.addEventListener('keydown',e=>{ if(e.key==='Escape' && !e.isComposing){ e.preventDefault(); e.stopPropagation(); leave(); } });
+  document.body.appendChild(m); syncInert(); onMount&&onMount(m,close); start=filled();
+  const f=$('input:not([type=file]),textarea',m)||$('[data-x]',m)||box; setTimeout(()=>f.focus(),30); return m;
 }
-function askConfirm(msg,cb,okText='刪除'){ modal(`<h3>確定嗎？</h3><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn" data-x>取消</button><button class="btn pri" data-ok>${okText}</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; $('[data-ok]',m).onclick=()=>{close();cb();}; }); }
+function askConfirm(msg,cb,okText='刪除'){ modal(`<h2>確定嗎？</h2><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn" data-x>取消</button><button class="btn pri" data-ok>${okText}</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; $('[data-ok]',m).onclick=()=>{close();cb();}; }); }
 
 let formSeq=0;
 /* generic form. field: {k,l,v,ph,type:'text'|'textarea'|'select'|'tags'|'links', opts} */
@@ -823,16 +915,16 @@ function openForm(title,fields,onSave,extra){
     if(f.type==='textarea') return `${L}<textarea id="${fid}" name="${f.k}" placeholder="${esc(f.ph||'')}" rows="${f.rows||4}">${esc(v)}</textarea>`;
     if(f.type==='select') return `${L}<select id="${fid}" name="${f.k}">${f.opts.map((o,i)=>`<option value="${i}" ${+v===i?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
     if(f.type==='tags'){ const all=[...new Set([...PRESET_TAGS,...allTags(),...(v||[])])];
-      return `${L}<div class="chipsel" data-tags="${f.k}">${all.map(t=>`<span class="tag t-${esc(t)} ${(v||[]).includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</span>`).join('')}<input id="${fid}" placeholder="＋自訂標籤，按 Enter" style="width:160px;padding:2px 10px;font-size:13px;border-radius:999px" data-newtag></div>`; }
+      return `${L}<div class="chipsel" data-tags="${f.k}">${all.map(t=>`<button type="button" class="tag t-${esc(t)} ${(v||[]).includes(t)?'on':''}" data-t="${esc(t)}" aria-pressed="${(v||[]).includes(t)}">${esc(t)}</button>`).join('')}<input id="${fid}" class="newtag" placeholder="＋自訂標籤，按 Enter" enterkeyhint="done" data-newtag></div>`; }
     if(f.type==='links') return `${L}<input id="${fid}" placeholder="篩選章節或條文…" data-pfilter><div class="picker" data-links="${f.k}">${pickerHtml(v||[])}</div>`;
     if(f.prefix) return `${L}<div style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--serif);font-size:18px;color:var(--accent)">${esc(f.prefix)}</span><input id="${fid}" name="${f.k}" value="${esc(String(v).replace(/^\s*[§]\s*/,''))}" placeholder="${esc(f.ph||'')}" autocomplete="off"></div>`;
     return `${L}<input id="${fid}" name="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.list?`list="dl-${f.k}"`:''}>${f.list?`<datalist id="dl-${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
   };
-  modal(`<h3>${esc(title)}</h3><form>${fields.map(fh).join('')}<div class="acts">${extra?`<button type="button" class="btn ghost danger" data-del style="margin-right:auto">刪除</button>`:''}<button type="button" class="btn" data-x>取消</button><button class="btn pri">儲存</button></div></form>`,(m,close)=>{
+  modal(`<h2>${esc(title)}</h2><form>${fields.map(fh).join('')}<div class="acts">${extra?`<button type="button" class="btn ghost danger" data-del style="margin-right:auto">刪除</button>`:''}<button type="button" class="btn" data-x>取消</button><button class="btn pri">儲存</button></div></form>`,(m,close)=>{
     $('[data-x]',m).onclick=close;
     if(extra) $('[data-del]',m).onclick=()=>{ close(); extra(); };
-    $$('.chipsel',m).forEach(cs=>{ cs.addEventListener('click',e=>{ const t=e.target.closest('[data-t]'); if(t) t.classList.toggle('on'); });
-      const ni=$('[data-newtag]',cs); ni.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const t=ni.value.trim(); if(!t) return; const s=document.createElement('span'); s.className='tag on t-'+t; s.dataset.t=t; s.textContent=t; cs.insertBefore(s,ni); ni.value=''; } }); });
+    $$('.chipsel',m).forEach(cs=>{ cs.addEventListener('click',e=>{ const t=e.target.closest('[data-t]'); if(t) t.setAttribute('aria-pressed',t.classList.toggle('on')); });
+      const ni=$('[data-newtag]',cs); ni.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const t=ni.value.trim(); if(!t) return; const s=document.createElement('button'); s.type='button'; s.setAttribute('aria-pressed','true'); s.className='tag on t-'+t; s.dataset.t=t; s.textContent=t; cs.insertBefore(s,ni); ni.value=''; } }); });
     const pf=$('[data-pfilter]',m), pk=$('.picker[data-links]',m); if(pk){ pickerWire(pk); pf.addEventListener('input',()=>pickerFilter(pk,pf.value)); }
     $('form',m).addEventListener('submit',e=>{ e.preventDefault(); const out={};
       fields.forEach(f=>{ if(f.type==='tags') out[f.k]=$$(`[data-tags="${f.k}"] .tag.on`,m).map(x=>x.dataset.t);
@@ -845,18 +937,18 @@ function openForm(title,fields,onSave,extra){
 }
 const allTags=()=>[...new Set([...db.points,...db.chapters,...db.judgments,...db.questions].flatMap(x=>x.tags||[]))];
 function pickerHtml(sel){
-  const tw=`<span class="ptw-i">▸</span>`;
+  const tw=`<span class="ptw-i" aria-hidden="true">▸</span>`;
   return db.subjects.map(s=>{ const cs=db.chapters.filter(c=>c.subjectId===s.id); if(!cs.length) return '';
     const sn=cs.filter(c=>sel.includes(c.id)).length+db.points.filter(p=>sel.includes(p.id)&&cs.some(c=>c.id===p.chapterId)).length;
-    return `<div class="pnode psub ${sn?'open':''}"><button type="button" class="ptw psh" data-tw>${tw}<span class="pname">${esc(s.name)}</span><span class="pcnt"></span></button><div class="pkids">`+cs.map(c=>{
+    return `<div class="pnode psub ${sn?'open':''}"><button type="button" class="ptw psh" data-tw aria-expanded="${!!sn}">${tw}<span class="pname">${esc(s.name)}</span><span class="pcnt"></span></button><div class="pkids">`+cs.map(c=>{
       const ps=sortArticles(db.points.filter(p=>p.chapterId===c.id)); const cn=ps.filter(p=>sel.includes(p.id)).length;
-      return `<div class="pnode pchap ${cn?'open':''}"><div class="prow">${ps.length?`<button type="button" class="ptw" data-tw>${tw}</button>`:'<span class="ptw"></span>'}<label class="pc"><input type="checkbox" value="${c.id}" ${sel.includes(c.id)?'checked':''}><b>${esc(c.name)}</b></label><span class="pcnt"></span></div><div class="pkids">`+
+      return `<div class="pnode pchap ${cn?'open':''}"><div class="prow">${ps.length?`<button type="button" class="ptw" data-tw aria-label="展開${esc(c.name)}的條文" aria-expanded="${!!cn}">${tw}</button>`:'<span class="ptw"></span>'}<label class="pc"><input type="checkbox" value="${c.id}" ${sel.includes(c.id)?'checked':''}><b>${esc(c.name)}</b></label><span class="pcnt"></span></div><div class="pkids">`+
         ps.map(p=>`<label class="pl"><input type="checkbox" value="${p.id}" ${sel.includes(p.id)?'checked':''}>${p.title?esc(p.title)+(p.ref?' '+esc(p.ref):''):esc(p.ref||'未命名條文')}</label>`).join('')+`</div></div>`; }).join('')+`</div></div>`; }).join('') || '<div class="empty">先建立章節與條文，才能連結。</div>';
 }
 function pickerWire(pk){
   const cnt=()=>$$('.pnode',pk).forEach(n=>{ const k=$$('.pkids input:checked',n).length; const el=$('.pcnt',n); if(el) el.textContent=k?'已選 '+k:''; });
   cnt(); pk.addEventListener('change',cnt);
-  pk.addEventListener('click',e=>{ const t=e.target.closest('[data-tw]'); if(!t) return; e.preventDefault(); t.closest('.pnode').classList.toggle('open'); });
+  pk.addEventListener('click',e=>{ const t=e.target.closest('[data-tw]'); if(!t) return; e.preventDefault(); t.setAttribute('aria-expanded',t.closest('.pnode').classList.toggle('open')); });
 }
 function pickerFilter(pk,k){
   k=k.trim().toLowerCase();
@@ -870,7 +962,7 @@ function pickerFilter(pk,k){
     sn.style.display=(sm||any)?'':'none'; if(k&&any) sn.classList.add('fopen'); });
 }
 function pickOne(title,cb){
-  modal(`<h3>${esc(title)}</h3><input placeholder="篩選…" aria-label="篩選條文" data-pfilter><div class="picker">${db.points.map(p=>`<label data-pid="${p.id}" style="cursor:pointer">${pHead(p)} <span style="color:var(--ink3);font-size:12.5px">${esc(chOfPoint(p)?.name||'')}</span></label>`).join('')||'<div class="empty">還沒有條文。</div>'}</div><div class="acts"><button class="btn" data-x>取消</button></div>`,(m,close)=>{
+  modal(`<h2>${esc(title)}</h2><input placeholder="篩選…" aria-label="篩選條文" data-pfilter><div class="picker">${db.points.map(p=>`<button type="button" class="pick" data-pid="${p.id}">${pHead(p)} <span style="color:var(--ink3);font-size:12.5px">${esc(chOfPoint(p)?.name||'')}</span></button>`).join('')||'<div class="empty">還沒有條文。</div>'}</div><div class="acts"><button class="btn" data-x>取消</button></div>`,(m,close)=>{
     $('[data-x]',m).onclick=close;
     $('[data-pfilter]',m).addEventListener('input',e=>{ const k=e.target.value.toLowerCase(); $$('[data-pid]',m).forEach(l=>l.style.display=l.textContent.toLowerCase().includes(k)?'':'none'); });
     $$('[data-pid]',m).forEach(l=>l.onclick=()=>{ close(); cb(db.points.find(p=>p.id===l.dataset.pid)); });
@@ -884,7 +976,7 @@ const A={
   search(){ go('search'); },
   reload(){ location.reload(); },
   tag(el){ searchQ='#'+el.dataset.tag; go('search'); },
-  zoom(el,e){ if(e.target.closest('button')) return; const im=$('img',el); lightbox(im.src); },
+  zoom(el){ lightbox($('img',el).src); },
   addSubject(){ openForm('新增科目',[{k:'name',l:'科目名稱',ph:''},{k:'sub',l:'副標',ph:''}],v=>{ if(!v.name) return; const s={id:'s'+uid(),...v}; db.subjects.push(s); persist(); go('s-'+s.id); }); },
   editSubject(el){ const s=byId(el.dataset.id); openForm('編輯科目',[{k:'name',l:'科目名稱',v:s.name},{k:'sub',l:'副標',v:s.sub}],v=>{ Object.assign(s,v); touch(s); },
     ()=>askConfirm(`刪除「${s.name}」會一併刪除底下所有章節與條文。`,()=>{ const cs=db.chapters.filter(c=>c.subjectId===s.id).map(c=>c.id); db.points=db.points.filter(p=>!cs.includes(p.chapterId)); db.chapters=db.chapters.filter(c=>c.subjectId!==s.id); db.subjects=db.subjects.filter(x=>x!==s); persist(); go(''); })); },
@@ -907,6 +999,7 @@ const A={
   addQuestion(el){ questionForm({links:el.dataset.link?[el.dataset.link]:[],tags:[],status:0}); },
   editQuestion(el){ questionForm(byId(el.dataset.id)); },
   qstatus(el){ const q=byId(el.dataset.id); q.status=+el.dataset.s; touch(q); },
+  clearFilter(){ jf={q:'',tag:''}; qf={q:'',status:'',exam:''}; render(); $('.filters input')?.focus(); },
   settings(){ settings(); },
 };
 function judgmentForm(j){
@@ -922,14 +1015,16 @@ function questionForm(q){
     if(isNew){ db.questions.push({id:'q'+uid(),...v,updated:Date.now()}); } else Object.assign(q,v,{updated:Date.now()}); persist(); render(); },
     isNew?null:()=>askConfirm('刪除這題？',()=>{ db.questions=db.questions.filter(x=>x!==q); persist(); render(); }));
 }
-function lightbox(src){ const l=document.createElement('div'); l.className='lightbox'; const im=document.createElement('img'); im.src=src; l.appendChild(im); l.onclick=()=>l.remove(); document.body.appendChild(l); }
+function lightbox(src){ const back=document.activeElement, key=keyOf(back), l=document.createElement('div'); l.className='lightbox'; l.setAttribute('role','dialog'); l.setAttribute('aria-modal','true'); l.setAttribute('aria-label','放大檢視圖片');
+  const im=document.createElement('img'); im.src=src; im.alt=''; const x=document.createElement('button'); x.type='button'; x.className='lb-x'; x.setAttribute('aria-label','關閉'); x.textContent='×'; l.append(im,x);
+  const close=()=>closeLayer(l,back,key); l.onclick=close; l.onkeydown=e=>{ if(e.key==='Escape'){ e.preventDefault(); close(); } }; document.body.appendChild(l); syncInert(); x.focus({preventScroll:true}); }
 /* ---- 備份／匯入 ---- */
 async function backupJson(){ const ids=new Set(); const scan=h=>{ (h||'').replace(/data-img="([^"]+)"/g,(_,i)=>ids.add(i)); };
   db.points.forEach(p=>{ scan(p.html); scan(p.note); }); db.chapters.forEach(c=>{ scan(c.supplement); (c.diagrams||[]).forEach(d=>ids.add(d.img)); });
   const imgs={}; for(const i of ids){ const v=await Store.imgData(i); if(v) imgs[i]=v; }
   return JSON.stringify({lexnote:1,exported:Date.now(),db,imgs}); }
 function downloadJson(json,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([json],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
-function alertBox(title,msg){ modal(`<h3>${esc(title)}</h3><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn pri" data-x>知道了</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; }); }
+function alertBox(title,msg){ modal(`<h2>${esc(title)}</h2><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn pri" data-x>知道了</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; }); }
 const countLine=d=>`${d.subjects.length} 個科目、${d.chapters.length} 個章節、${d.points.length} 個條文、${d.judgments.length} 筆判決、${d.questions.length} 道考題`;
 async function importFile(file){
   let raw;
@@ -948,7 +1043,7 @@ async function importFile(file){
   },'取代');
 }
 function settings(){
-  modal(`<h3>設定</h3>
+  modal(`<h2>設定</h2>
     <div class="lbl" style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">備份</div><div class="sub" style="font-size:14px">${CLOUD?`筆記存在雲端，知道密碼的人都看得到、也能修改，系統每小時會自動留一份備份。<b>下載備份檔</b>可以另外存一份到自己的電腦。`:`筆記只存在這台裝置的瀏覽器裡。<b>下載備份檔</b>會把全部筆記和圖片存成一個檔案；到另一台裝置打開這個網站，按<b>匯入備份檔</b>選這個檔案，就能把筆記搬過去。`}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-exp>下載備份檔</button><button class="btn" data-imp>匯入備份檔</button><input type="file" accept=".json,application/json" hidden></div>
     ${Store.mode==='api'?`<div style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">帳號</div><button class="btn" data-logout>登出這台裝置</button>`:''}
@@ -964,12 +1059,12 @@ function settings(){
 
 /* event delegation */
 document.addEventListener('click',e=>{
-  const sc=e.target.closest('[data-scroll]'); if(sc){ e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+  const sc=e.target.closest('[data-scroll]'); if(sc){ e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'}); return; }
   const a=e.target.closest('[data-act]');
   if(a && !a.closest('.modal') && A[a.dataset.act]){ e.preventDefault(); e.stopPropagation(); A[a.dataset.act](a,e); return; }
-  const g=e.target.closest('[data-go]'); if(g && !e.target.closest('a,button')){ go(g.dataset.go); return; }
   const im=e.target.closest('.doc img'); if(im && !im.closest('[contenteditable]')) lightbox(im.src);
 });
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches?.('.doc img[role=button]')){ e.preventDefault(); lightbox(e.target.src); } });
 document.addEventListener('submit',e=>{ const f=e.target.closest('[data-form=search]'); if(f){ e.preventDefault(); searchQ=f.q.value; if(route.name==='search') render(); else go('search'); } });
 document.addEventListener('input',e=>{ const f=e.target.dataset.filter; if(!f) return;
   const pos=e.target.selectionStart;
