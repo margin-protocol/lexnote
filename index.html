@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://margin-protocol.github.io/lexnote/fonts/ https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LEXNOTE. 我的法律書房</title>
 <meta name="description" content="LEXNOTE. 免費的法律筆記工具：章節、條文、體系圖、歷屆考題、判決資料庫。筆記只存在你自己的裝置，不會上傳。">
@@ -343,10 +344,20 @@ const IC = {
 };
 
 /* ============ storage ============ */
+/* 這份頁面有兩種用法：
+   公開版：筆記存在每個人自己的瀏覽器（預設）。
+   朋友共用版：伺服器送出頁面時會把 <html> 加上 data-store="cloud"，筆記改存在伺服器，要先輸入密碼。
+   兩邊共用同一份程式，修一次兩邊都有。 */
+const CLOUD = document.documentElement.dataset.store==='cloud';
 const Store = {
-  mode:'local', ver:0,
+  mode: CLOUD?'api':'local', ver:0,
   async init(){
-    this.mode='local';
+    if(CLOUD){
+      const r=await fetch('/api/db',{credentials:'same-origin',cache:'no-store'});
+      if(r.status===401) return {needLogin:true};
+      if(!r.ok) throw new Error('fail');
+      const j=await r.json(); this.ver=j.ver||0; return {db:j.db};
+    }
     try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
     let d=null; try{ d=await idbGet('__db__'); }catch(e){}
     if(!d) d=ls.get('lexnote-db', null);
@@ -354,18 +365,22 @@ const Store = {
   },
   async save(db){
     if(this.mode==='local'){ const ok=await idbPutWait('__db__', JSON.parse(JSON.stringify(db))); if(!ok){ try{ localStorage.setItem('lexnote-db',JSON.stringify(db)); }catch(e){ throw new Error('full'); } } return true; }
-    const r = await fetch('/api/db',{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({db,ver:this.ver})});
-    if(r.status===409){ throw new Error('conflict'); }
-    if(r.status===401){ throw new Error('auth'); }
-    if(!r.ok) throw new Error('fail');
-    const j=await r.json(); this.ver=j.ver; return true;
+    /* 一次只送一筆：上一筆還沒回來就送下一筆，版本號會對不上，被當成別台裝置改過 */
+    return this.sending = this.sending.catch(()=>{}).then(async()=>{
+      const r = await fetch('/api/db',{method:'PUT',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({db,ver:this.ver})});
+      if(r.status===409){ throw new Error('conflict'); }
+      if(r.status===401){ throw new Error('auth'); }
+      if(r.status===413){ throw new Error('full'); }
+      if(!r.ok) throw new Error('fail');
+      const j=await r.json(); this.ver=j.ver; return true;
+    });
   },
+  sending:Promise.resolve(),
   imgCache:{},
-  async putImg(dataURL){
-    const id='i'+uid();
+  async putImg(dataURL,id='i'+uid()){
     if(this.mode==='api'){
       const r = await fetch('/api/img',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id,data:dataURL})});
-      if(!r.ok) throw new Error('img');
+      if(!r.ok && r.status!==409) throw new Error('img');   // 409：這張圖伺服器已經有了
       return id;
     }
     this.imgCache[id]=dataURL; idbPut(id,dataURL); return id;
@@ -374,6 +389,12 @@ const Store = {
     if(this.mode==='api') return '/api/img/'+encodeURIComponent(id);
     if(this.imgCache[id]) return this.imgCache[id];
     const v = await idbGet(id); if(v) this.imgCache[id]=v; return v||'';
+  },
+  /* 備份檔要放圖片本身，不是網址 */
+  async imgData(id){
+    if(this.mode!=='api') return this.imgSrc(id);
+    const r=await fetch('/api/img/'+encodeURIComponent(id),{credentials:'same-origin'}); if(r.status===404) return ''; if(!r.ok) throw new Error('img');
+    const b=await r.blob(); return new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(b); });
   }
 };
 let _idb=null;
@@ -483,7 +504,7 @@ function setSave(s){ saveState=s; const el=$('#saveState'); if(el) el.textConten
 async function doSave(){
   saveT=null;
   try{ await Store.save(db); if(!saveT) setSave('已儲存'); tabMsg({type:'saved'}); }
-  catch(e){ if(e.message==='conflict'){ conflict=true; setSave('未儲存'); render(); } else if(e.message==='full'){ setSave('儲存失敗'); toast('裝置空間不足，請先匯出備份'); } else if(e.message==='auth'){ location.reload(); } else { setSave('儲存失敗'); toast('儲存失敗，請檢查網路'); } }
+  catch(e){ if(e.message==='conflict'){ conflict=true; setSave('未儲存'); render(); } else if(e.message==='full'){ setSave('儲存失敗'); toast(CLOUD?'筆記太大，雲端存不下，請先下載備份':'裝置空間不足，請先匯出備份'); } else if(e.message==='auth'){ location.reload(); } else { setSave('儲存失敗'); toast('儲存失敗，請檢查網路'); } }
 }
 function persist(){ setSave('儲存中…'); clearTimeout(saveT); saveT=setTimeout(doSave,700); }
 /* 編輯器還在等 400ms、或存檔還在等 700ms 時，都算「有還沒存的修改」 */
@@ -506,7 +527,7 @@ function initTabs(){
     if(m.type==='bye'){ otherTab=false; render(); tabMsg({type:'hello'}); }
     if(m.type==='saved'){ otherTab=true;
       if(editing || hasUnsaved()){ staleTab=true; render(); return; }
-      const r=await Store.init(); if(r.db && !editing && !hasUnsaved()){ db=normalize(cleanDb(r.db)); staleTab=false; render(); toast('已載入另一個分頁的最新修改'); }
+      let r; try{ r=await Store.init(); }catch(e){ return; } if(r.db && !editing && !hasUnsaved()){ db=normalize(cleanDb(r.db)); staleTab=false; render(); toast('已載入另一個分頁的最新修改'); }
     }
   };
   tabMsg({type:'hello'});
@@ -542,7 +563,7 @@ function shell(inner){
     <button class="icon-btn" data-act="settings" title="設定" aria-label="設定">${IC.gear}</button>
   </div></header>
   <main class="wrap">${conflict?`<div class="banner">另一台裝置剛剛更新過筆記，這台的修改還沒存進去。<button class="btn sm" data-act="reload">重新整理載入最新版</button></div>`:''}${tabBanner()}${backupBanner()}${inner}</main>
-  <footer style="text-align:center;text-wrap:balance;color:var(--ink3);font-size:12.5px;padding:0 20px 90px">LEXNOTE. 免費的法律筆記工具・筆記只存在你自己的裝置，不會上傳</footer>
+  <footer style="text-align:center;text-wrap:balance;color:var(--ink3);font-size:12.5px;padding:0 20px 90px">${CLOUD?'LEXNOTE. 朋友共用版・筆記存在雲端，知道密碼的人都看得到、也能修改':'LEXNOTE. 免費的法律筆記工具・筆記只存在你自己的裝置，不會上傳'}</footer>
   <nav class="mnav" aria-label="底部導覽"><a href="#" ${on('home')}>${IC.book}書房</a><a href="#judgments" ${on('judgments')}>${IC.gavel}判決庫</a><a href="#questions" ${on('questions')}>${IC.pen}考題庫</a><a href="#search" ${on('search')}>${IC.search}搜尋</a></nav>`;
 }
 function tabBanner(){
@@ -551,6 +572,7 @@ function tabBanner(){
   return '';
 }
 function backupBanner(){
+  if(CLOUD) return '';
   const last=ls.get('lexnote-lastbackup',0), days=last?Math.floor((Date.now()-last)/864e5):null;
   if(route.name!=='home' && (days!==null && days<7)) return '';
   const home=route.name==='home';
@@ -999,7 +1021,7 @@ function lightbox(src){ const back=document.activeElement, key=keyOf(back), l=do
 /* ---- 備份／匯入 ---- */
 async function backupJson(){ const ids=new Set(); const scan=h=>{ (h||'').replace(/data-img="([^"]+)"/g,(_,i)=>ids.add(i)); };
   db.points.forEach(p=>{ scan(p.html); scan(p.note); }); db.chapters.forEach(c=>{ scan(c.supplement); (c.diagrams||[]).forEach(d=>ids.add(d.img)); });
-  const imgs={}; for(const i of ids){ const v=await Store.imgSrc(i); if(v) imgs[i]=v; }
+  const imgs={}; for(const i of ids){ const v=await Store.imgData(i); if(v) imgs[i]=v; }
   return JSON.stringify({lexnote:1,exported:Date.now(),db,imgs}); }
 function downloadJson(json,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([json],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
 function alertBox(title,msg){ modal(`<h2>${esc(title)}</h2><div class="sub" style="white-space:pre-line">${esc(msg)}</div><div class="acts"><button class="btn pri" data-x>知道了</button></div>`,(m,close)=>{ $('[data-x]',m).onclick=close; }); }
@@ -1011,17 +1033,18 @@ async function importFile(file){
   if(!looksLikeDb(d0)){ alertBox('無法匯入','這個檔案不是 LEXNOTE 的備份檔（缺少科目、章節、條文等資料）。\n目前的筆記沒有任何變動。'); return; }
   const d=normalize(cleanDb(d0)), imgs=cleanImgs(raw.imgs);
   const when=isObj(raw)&&raw.exported?`（備份時間：${fmtDate(raw.exported)}）`:'';
-  askConfirm(`匯入會用備份檔取代這台裝置上目前全部的筆記。\n\n目前這台裝置：${countLine(db)}\n備份檔${when}：${countLine(d)}\n\n按「取代」之前，會先自動下載一份目前筆記的備份，萬一選錯檔案還能還原。`,async()=>{
+  askConfirm(`匯入會用備份檔取代${CLOUD?'雲端上大家共用的全部筆記':'這台裝置上目前全部的筆記'}。\n\n目前${CLOUD?'雲端':'這台裝置'}：${countLine(db)}\n備份檔${when}：${countLine(d)}\n\n按「取代」之前，會先自動下載一份目前筆記的備份，萬一選錯檔案還能還原。`,async()=>{
     flushSave(); editing=null;
-    try{ const cur=await backupJson(); await idbPutWait('__db_before_import__',cur); downloadJson(cur,`lexnote-匯入前自動備份-${fmtDate(Date.now()).replace(/\//g,'')}.json`); }
+    try{ const cur=await backupJson(); if(!CLOUD) await idbPutWait('__db_before_import__',cur); downloadJson(cur,`lexnote-匯入前自動備份-${fmtDate(Date.now()).replace(/\//g,'')}.json`); }
     catch(e){ toast('自動備份失敗，已取消匯入'); return; }
-    for(const [k,v] of Object.entries(imgs)){ Store.imgCache[k]=v; await idbPutWait(k,v); }
+    try{ for(const [k,v] of Object.entries(imgs)){ if(CLOUD) await Store.putImg(v,k); else { Store.imgCache[k]=v; await idbPutWait(k,v); } } }
+    catch(e){ toast('圖片上傳失敗，已取消匯入'); return; }
     db=d; persist(); go(''); render(); toast('匯入完成');
   },'取代');
 }
 function settings(){
   modal(`<h2>設定</h2>
-    <div class="lbl" style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">備份</div><div class="sub" style="font-size:14px">筆記只存在這台裝置的瀏覽器裡。<b>下載備份檔</b>會把全部筆記和圖片存成一個檔案；到另一台裝置打開這個網站，按<b>匯入備份檔</b>選這個檔案，就能把筆記搬過去。</div>
+    <div class="lbl" style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">備份</div><div class="sub" style="font-size:14px">${CLOUD?`筆記存在雲端，知道密碼的人都看得到、也能修改，系統每小時會自動留一份備份。<b>下載備份檔</b>可以另外存一份到自己的電腦。`:`筆記只存在這台裝置的瀏覽器裡。<b>下載備份檔</b>會把全部筆記和圖片存成一個檔案；到另一台裝置打開這個網站，按<b>匯入備份檔</b>選這個檔案，就能把筆記搬過去。`}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-exp>下載備份檔</button><button class="btn" data-imp>匯入備份檔</button><input type="file" accept=".json,application/json" hidden></div>
     ${Store.mode==='api'?`<div style="font-size:13px;color:var(--ink2);margin:14px 0 5px;font-weight:500">帳號</div><button class="btn" data-logout>登出這台裝置</button>`:''}
     <div class="acts"><button class="btn" data-x>關閉</button></div>`,(m,close)=>{
@@ -1064,7 +1087,9 @@ function viewLogin(){
 
 /* ============ boot ============ */
 (async function(){
-  const r=await Store.init();
+  let r;
+  try{ r=await Store.init(); }
+  catch(e){ $('#app').innerHTML='<div class="login"><div class="box"><div class="logo">LEXNOTE<span>.</span></div><div class="sub" style="margin:4px 0 26px">現在讀不到雲端的筆記，請檢查網路後再試一次。</div><button class="btn pri" data-act="reload">重新整理</button></div></div>'; return; }
   if(r.needLogin){ viewLogin(); return; }
   db = r.db ? normalize(cleanDb(r.db)) : null;
   if(!db){ db=seed(); try{ await Store.save(db);}catch(e){} }
